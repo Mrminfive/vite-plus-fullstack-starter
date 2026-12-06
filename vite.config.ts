@@ -48,6 +48,14 @@ export default defineConfig({
         ...reactLint,
       },
       {
+        files: ['apps/website/**'],
+        plugins: ['react'],
+        rules: {
+          'react-hooks/rules-of-hooks': 'error',
+          'react-hooks/exhaustive-deps': 'error',
+        },
+      },
+      {
         files: [
           'apps/api/**',
           'packages/db/**',
@@ -89,7 +97,7 @@ export default defineConfig({
       },
       verify: {
         command: 'vp run -r test',
-        dependsOn: ['check', '@repo/web#build', '@repo/api#build'],
+        dependsOn: ['check', '@repo/web#build', '@repo/website#build', '@repo/api#build'],
         cache: false,
       },
     },

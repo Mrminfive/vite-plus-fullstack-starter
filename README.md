@@ -4,6 +4,7 @@
 
 - **工具链**：Vite+（`vp fmt`、`vp lint`、`vp check`、`vp test`、`vp pack`、`vp run`、`vp staged`、`vp hooks`、`vpx`）+ pnpm Workspaces
 - **前端（`apps/web`）**：React 19 + shadcn/ui + Tailwind CSS v4 + React Router + TanStack Query + Zustand
+- **官网与文档站（`apps/website`）**：React 19 + Tailwind CSS v4 + React Router + Markdown 文档中心
 - **后端（`apps/api`）**：Fastify v5 + `fastify-type-provider-zod` + `@fastify/swagger` + Drizzle ORM + PostgreSQL
 
 ## 文档导航
@@ -12,6 +13,7 @@
 - **跨端契约**：[packages/contracts/docs/ARCHITECTURE.md](./packages/contracts/docs/ARCHITECTURE.md)
 - **后端设计**：[apps/api/docs/ARCHITECTURE.md](./apps/api/docs/ARCHITECTURE.md)、[apps/api/docs/features/auth.md](./apps/api/docs/features/auth.md)、[apps/api/docs/features/tasks.md](./apps/api/docs/features/tasks.md)
 - **前端设计**：[apps/web/docs/ARCHITECTURE.md](./apps/web/docs/ARCHITECTURE.md)、[apps/web/docs/DESIGN.md](./apps/web/docs/DESIGN.md)、[apps/web/docs/features/auth.md](./apps/web/docs/features/auth.md)、[apps/web/docs/features/tasks.md](./apps/web/docs/features/tasks.md)
+- **官网与文档站设计**：[apps/website/docs/ARCHITECTURE.md](./apps/website/docs/ARCHITECTURE.md)、[apps/website/docs/DESIGN.md](./apps/website/docs/DESIGN.md)
 
 ## 目录概览
 
@@ -35,7 +37,8 @@ vite-plus-fullstack-starter/
 │   └── env/                         # 前后端环境变量强校验
 └── apps/
     ├── api/                         # Fastify 后端（含 AGENTS.md、docs/、src/features/*）
-    └── web/                         # React 前端（含 AGENTS.md、docs/、src/{app,shared,features}/*）
+    ├── web/                         # React 前端（含 AGENTS.md、docs/、src/{app,shared,features}/*）
+    └── website/                     # 官网与官方文档站（含 AGENTS.md、docs/、content/docs/*）
 ```
 
 ## 快速开始
@@ -48,7 +51,7 @@ vp install
 #    未配置 DATABASE_URL 时，apps/api 自动回退嵌入式 PGlite（PostgreSQL WASM）运行
 pnpm db:up
 
-# 3. 并行启动后端 API (http://localhost:3001) 与前端 Web (http://localhost:5173)
+# 3. 并行启动后端 API (3001)、前端应用 (5173) 与官网文档站 (5174)
 vp run dev
 ```
 
@@ -59,8 +62,9 @@ vp fmt                    # 格式化全仓代码
 vp fmt --check            # 检查代码格式
 vp check                  # 静态门禁：format + lint + 边界围栏 + TypeScript 类型检查
 vp check --fix            # 自动修复格式与可修复 Lint 问题
-vp -C apps/api test run   # 后端测试
-vp -C apps/web test run   # 前端测试
+vp -C apps/api test run       # 后端测试
+vp -C apps/web test run       # 前端测试
+vp -C apps/website test run   # 官网与文档站测试
 vp run -r build           # 全仓生产构建
 vp run verify             # 完整验收：check → build → 全部 test
 pnpm skills:list          # 查看当前项目生效的全部 Agent Skills
