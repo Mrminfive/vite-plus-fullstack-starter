@@ -27,8 +27,9 @@
 
 ## 全局硬边界
 
+- **语言一致性**：Commit message、Markdown 文档与代码注释统一使用当前用户的交互语言。
 - **修改跨端接口或 URL 参数契约时**，先更新 `packages/contracts`，再同步更新消费方。
-- **编写文档时**，遵循按包分层：`docs/` 只写本层级大体概述与导航，具体实现细节下沉到对应子包 `docs/`，同一规则只保留一个权威位置。
-- **新增或修改任何代码与文档时**，源码文件名统一 `kebab-case`（`unicorn/filename-case`），代码注释与 Markdown 文档统一中文，禁止使用已弃用 API（`typescript/no-deprecated`）。
+- **编写 `docs/` 设计文档时**，遵循按包分层（上层只写大体概述与导航，细节下沉对应子包，同一规则单一权威），且**禁止在 `docs/` 文档中直接引用具体代码、函数签名、类名或实现源码路径**，只描述设计决策、边界、行为与体验规格。
+- **新增或修改任何源码时**，文件名统一 `kebab-case`（`unicorn/filename-case`），禁止使用已弃用 API（`typescript/no-deprecated`）。
 
 **完成条件：**改动收口前须实际运行 `vp run verify` 并全部通过。

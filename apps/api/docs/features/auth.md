@@ -1,22 +1,22 @@
-# 后端功能规格：Auth
-
-对应实现：`apps/api/src/features/auth/`、`apps/api/src/plugins/auth.ts`；对应测试：`apps/api/src/features/auth/__tests__/routes.test.ts`。
+# 后端功能规格：身份与会话（Auth）
 
 ## 身份解析与鉴权门禁
 
-每个请求进入 `onRequest` 钩子时，优先读取请求头 `x-demo-user-id`，其次读取 Cookie `demo_uid`。值必须通过 `z.uuid()` 校验并在 `auth.users` 中查得对应记录，才会挂载至 `request.actor`；缺失、格式非法或用户不存在均视为未登录（`request.actor = null`），不抛出异常。
+每个请求进入服务端时，认证基础设施按优先级从请求头与会话 Cookie 中提取身份标识：
 
-挂载了 `preHandler: [app.requireAuth]` 的接口在 `request.actor === null` 时立即拒绝，返回 `401` 与 `code: 'UNAUTHORIZED'`。
+- 仅当标识符合合法 UUID 格式且在认证用户表中存在对应记录时，才挂载当前请求操作者；
+- 缺失、格式非法或查无此人时均静默视为未登录访客，不中断公开接口访问；
+- 受保护的写接口统一挂载鉴权前置拦截器，未登录访问一律拒绝并返回 401 未认证标准错误信封。
 
-## 会话管理接口（`/api/v1/auth`）
+## 会话管理接口（路径前缀 `/api/v1/auth`）
 
-- **`GET /session`**：返回当前 `user`（未登录为 `null`）与 `availableDemoUsers`（内置两个示例账号：Alice [admin]、Bob [member]，由 `AUTH_BOOTSTRAP_SQL` 幂等初始化）。
-- **`POST /switch-user`**：校验 `userId` 存在后签发 `demo_uid=<id>; Path=/; HttpOnly; SameSite=Lax` Cookie 并返回用户摘要；`userId` 不存在时返回 `404 NOT_FOUND`。
-- **`POST /logout`**：写入 `Max-Age=0` 清除 `demo_uid` Cookie 并返回 `204`。
+- **查询当前会话（`GET /session`）**：返回当前登录用户摘要（未登录时为空）以及内置示例账号列表（管理员 Alice、普通成员 Bob，由服务启动时幂等初始化）。
+- **切换示例账号（`POST /switch-user`）**：核验目标用户存在后，通过响应头签发 HttpOnly 且同站宽松策略的会话 Cookie，并返回目标用户摘要；目标用户不存在时返回 404 未找到错误。
+- **退出登录（`POST /logout`）**：立即令会话 Cookie 过期清除并返回 204 无内容。
 
-## 跨模块公开能力（`public.ts`）
+## 对外提供的跨模块能力
 
-`createAuthFacade(db)` 向其他后端 Feature 暴露：
+认证模块通过公开门面向其他后端业务域提供两项只读能力：
 
-- `getUserById(id)`：按 ID 查询单个用户摘要，不存在返回 `null`。
-- `getUsersByIds(ids)`：自动去重后使用单条 `IN (...)` 查询返回 `Map<string, UserSummary>`，空数组直接返回空 Map 不触发查询。
+- **单用户摘要查询**：按用户标识查询摘要，不存在时返回空值；
+- **批量用户摘要查询**：自动对输入标识去重，以单次批量查询返回标识到摘要的映射，空列表直接返回空映射且不访问数据库。

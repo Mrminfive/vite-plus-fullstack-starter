@@ -1,27 +1,31 @@
 # 前端架构设计（ARCHITECTURE）
 
-`apps/web` 是基于 **React 19 + React Router（Data Router）+ TanStack Query + Zustand** 的单页应用，严格执行“单向分层 + Feature 垂直闭环”。
+前端应用基于 React、React Router、TanStack Query 与 Zustand 构建，采用“单向三层依赖 + 业务域垂直闭环”架构。
 
-## 应用装配与路由组合
+## 三层单向拓扑
 
-**`src/app/router.tsx`、`layout.tsx`、`providers.tsx`、`query-client.ts`。** `app/` 是唯一装配壳，只允许从 `features/*/public.ts`、`features/*/state.ts` 与 `shared/*` 导入。采用 React Router Data Router 模式而非全局文件路由，使每个 Feature 自己在 `src/features/<name>/routes.tsx` 维护路由与 `loader` 预取，避免在 `src/` 下出现割裂业务内聚的横向 `routes/` 目录或路由生成文件。
+应用划分为三层，依赖只允许自上而下单向流动，由静态边界围栏强制保障：
 
-## 全局共享层（`src/shared/`）
+1. **应用装配壳**：仅负责全局布局骨架、根路由组合与 Provider 挂载，只消费各业务域的公开出口与全局共享层，严禁穿透业务域内部实现。
+2. **业务垂直切片**：每个业务域自包含自己的路由定义、接口查询与变更、私有客户端状态、界面组件与自动化测试。采用数据路由组装模式而非全局文件路由，避免被框架强加横向路由目录或自动生成文件，保证单个业务域可独立演化或整块删除。
+3. **全局共享层**：严格只承载**零业务实体感知**的基础能力（统一网络传输层、通用空态与轻提示组件、按主题拆分的纯工具函数、全站基础设施界面状态、会话重置注册表），严禁反向依赖任何业务域或应用壳。当未来出现第二个前端应用时，再将通用基础组件原语抽离至跨应用 UI 包。
 
-`shared/` 严格只放**零业务实体感知**的基础设施，并由 `vp lint` 禁止反向导入 `features/` 或 `app/`：
+## 状态归属四象限
 
-- **`shared/api/http-client.ts`**：统一 `fetch` 传输层，自动附加 JSON 头（仅非 GET 且存在 body 时），将非 2xx 响应解析为 `HttpClientError`（含 `ApiErrorSchema`）。
-- **`shared/components/`**：通用无业务 UI（`empty-state.tsx`、`toast-viewport.tsx`）。当未来出现第二个前端应用时，再将稳定组件原语提升至 `packages/ui`。
-- **`shared/utils/`**：按主题拆分的纯工具函数（`cn.ts`、`format-date.ts`），禁止设立万能 `misc.ts`。
-- **`shared/stores/`**：全站基础设施客户端状态（如 `toast.ts`），必须遵循原子 selector 约定并注册会话清理。
-- **`shared/session/reset.ts`**：全站登出与切号原子清理中心。
+每类前端状态有且仅有一个权威拥有者，严禁多副本同步：
 
-## 状态归属与跨 Feature 双公开入口
+- **服务端数据**：唯一归属服务端状态缓存层，统一负责缓存、请求去重、变更后精准失效与路由进入前预取。
+- **URL 筛选与导航状态**：归属浏览器路由查询参数，确保刷新不丢失且链接可分享。
+- **跨组件客户端界面状态**：归属业务域私有状态仓库或全站基础设施状态仓库；仅对外暴露细粒度只读选择器与稳定的动作集合，不暴露整仓订阅，防止无关组件级联重渲染。
+- **单组件局部状态**：停留在组件内部，不无故上提。
 
-- **状态四象限**：服务端数据唯一归属 TanStack Query（`features/*/api/queries.ts`，预取统一使用 `queryClient.query({ ...opts, staleTime: 'static' })`）；URL 筛选条件归属 React Router `useSearchParams`；跨组件客户端 UI 状态归属 Zustand（`store.ts`）；单组件局部态用 `useState`。`vp lint` 物理禁止 Store 导入 TanStack Query 或 HTTP Client，从根源阻断 `useEffect` 同步双副本。
-- **双公开入口防循环依赖**：`features/<name>/public.ts` 暴露 UI 组件、公开 Hook、Query Options 与路由工厂；跨模块仅需读取响应式状态时经 `features/<name>/state.ts` 暴露只读 selector（如 `tasks/state.ts` 暴露 `useSelectedTaskCount()` 给顶栏导航），切断 `Store ↔ UI` 循环引用。
-- **切号竞态清理顺序**：切换账号或登出时调用 `resetSessionState(queryClient)`，严格按 `await queryClient.cancelQueries()` → `queryClient.clear()` → `resetAllClientStores()` 执行，防止晚到达的旧请求回写新会话缓存。
+静态边界围栏物理禁止客户端状态仓库依赖服务端缓存库或网络传输层，从编译期杜绝“副作用钩子同步服务端数据进本地状态”的双副本反模式。
 
-## 测试接缝
+## 跨模块双公开出口与会话清理
 
-`src/test/setup.ts` 在每个用例结束后执行 `cleanup()` 与 `resetAllClientStores()`，防止 Zustand 全局状态跨用例泄漏。集成测试通过 `createMemoryRouter` 挂载真实 Feature 路由与 `QueryClientProvider`，用 MSW 在网络边界拦截 HTTP（不 Mock `useQuery`，测试 `QueryClient` 不设 `gcTime: 0` 以免破坏路由 `loader` 缓存交接）。
+- **组件出口与只读状态出口分离**：业务域将对外界面组件、公开钩子、查询定义与路由工厂收口在主公开出口；若其他模块或应用顶栏仅需读取响应式界面状态，则通过独立的只读状态出口暴露，彻底切断界面与状态仓库之间的循环依赖。
+- **切号与登出竞态防御**：所有客户端状态仓库在初始化时统一注册重置回调。切换账号或退出登录时，必须按**取消全部在途请求 → 清空服务端状态缓存 → 同步重置全部客户端状态仓库**的原子顺序执行，防止迟到响应回写新会话。
+
+## 测试接缝策略
+
+前端自动化测试在每个用例结束后自动重置全部客户端状态仓库以防用例间污染。页面集成测试挂载真实业务域路由与服务端缓存容器，在网络传输边界拦截模拟接口，不直接替身化状态查询钩子，确保路由预取、契约解析、失效重拉与界面交互构成真实闭环。

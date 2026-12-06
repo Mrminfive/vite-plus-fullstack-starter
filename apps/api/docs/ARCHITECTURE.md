@@ -1,27 +1,27 @@
 # 后端架构设计（ARCHITECTURE）
 
-`apps/api` 是基于 **Fastify v5 + `fastify-type-provider-zod` + Drizzle ORM + PostgreSQL** 的模块化单体服务。下面按职责区域说明各模块的归属、协作方式与设计取舍。
+后端服务基于 Fastify、Zod 契约校验与 PostgreSQL 构建，采用模块化单体形态，按业务域做垂直切片。
 
-## 进程启动与装配
+## 启动与实例装配分离
 
-**`src/main.ts`、`src/app.ts`。** 启动监听与实例构造物理分离：`main.ts` 只负责校验 `@repo/env/server`、创建数据库句柄（配置 `DATABASE_URL` 时连接外部 PostgreSQL，否则回退嵌入式 PGlite）、执行幂等 Bootstrap DDL、监听 `0.0.0.0`（适配容器环境）并在 `SIGINT`/`SIGTERM` 时依次关闭 Fastify 与数据库连接池。`app.ts` 导出 `buildApp(deps)` 工厂，不调用 `listen()`，供生产进程与测试套件共用同一条装配链路。
+进程启动与服务实例构造保持物理分离：启动入口只负责校验服务端环境变量、建立数据库连接（配置外部数据库地址时连接独立 PostgreSQL，否则回退嵌入式本地 PostgreSQL 引擎）、执行幂等建表引导、绑定全网卡监听以适配容器环境，并在收到停机信号时按序释放服务实例与数据库连接池。应用装配工厂不主动监听端口，使生产进程与集成测试共享完全一致的组装链路。
 
-## 插件封装边界
+## 插件封装与错误收口
 
-**`src/plugins/auth.ts`、`src/plugins/error-handler.ts`。** 基础设施插件必须用 `fastify-plugin`（`fp`）包裹，使 `request.actor`、`app.requireAuth` 与全局 `setErrorHandler` 向上透传至全部业务路由。全局错误处理器将 Zod 校验错误（400）、业务 `AppError` 与未捕获异常（500）统一映射为 `@repo/contracts/errors` 定义的 `ApiErrorSchema`（附 `requestId`），绝不泄露原始堆栈。
+- **全局基础设施插件**：认证解析与统一错误处理器打破局部封装向上透传，使全部业务路由共享当前用户上下文、鉴权前置拦截器与一致的错误响应格式。
+- **业务路由插件**：严格保持局部封装隔离，防止某一业务域的局部钩子、限流或权限逻辑意外波及其他模块。
+- **边界校验与白名单序列化**：外部入参在路由边界一次完成契约校验；响应输出按契约白名单序列化，自动剥离未声明的内部字段，防止敏感列意外外泄；所有异常统一映射为带请求追踪标识的标准错误信封，不暴露底层堆栈。
 
-**`src/features/*/routes.ts`。** 业务路由插件**严禁**使用 `fp`，保持 Fastify 原生封装沙箱，防止单个 Feature 的局部钩子污染其他模块。路由层同时挂载 `validatorCompiler` 与 `serializerCompiler`，入参一次校验、响应自动剥离契约未声明的内部列，并通过 `@fastify/swagger` + `jsonSchemaTransform` 自动生成 OpenAPI。
+## 数据垂直隔离与跨模块协作
 
-## 垂直切片与 PostgreSQL 隔离
+每个业务域在单一 PostgreSQL 实例内独占独立的数据库命名空间（Schema），表定义归属各自业务域内部，而非集中堆放在全局数据库包中。选用模块化 ORM 方案以在静态分析阶段物理阻断跨业务域直接引用对方数据表。
 
-**`src/features/<name>/db/schema.ts`、`repo.ts`、`service.ts`、`public.ts`。** 每个业务 Feature 独占一个 PostgreSQL Schema（如 `auth.users`、`tasks.items`），表定义留在 Feature 内部而非堆在全局 `packages/db`。选择 Drizzle ORM 是因为表定义本身是标准 TS 模块，可直接由 `vp lint` 在编译期锁死跨 Feature 导入，避免单全局 Client 掩盖跨模块查表。
+- **禁止跨命名空间外键与联合查询**：跨模块关联仅保存外部实体唯一标识。
+- **同步只读走进程内公开门面**：跨模块读取数据必须调用目标模块公开的批量查询门面，严禁循环单条查询引发 N+1 性能退化。
+- **异步副作用走事务型 Outbox**：业务写操作与领域事件落库放在同一个数据库事务中，写入共享事件表，保证强一致性的同时避免下游失败回滚核心业务。
+- **领域逻辑脱离传输框架**：业务用例编排层不依赖 HTTP 框架对象，路由层不直接操作数据库或数据仓储。
 
-- **禁止跨 Schema 外键与 `JOIN`**：跨模块关联只保存对方 UUID（如 `tasks.items.created_by_user_id`）。
-- **同步只读走进程内 Facade**：目标模块通过 `public.ts` 暴露批量查询方法（如 `authFacade.getUsersByIds`），禁止循环单查造成 N+1。
-- **异步副作用走事务型 Outbox**：`repo.ts` 在同一 `db.transaction` 内写入业务表并调用 `appendOutboxEvent(tx, ...)` 写入 `shared.outbox_events`，避免下游通知/积分故障回滚主业务。
-- **业务逻辑与 HTTP 解耦**：`service.ts` 禁止导入 `fastify`，`routes.ts` 禁止直连 `@repo/db`、`./repo` 或 `./db/*`。
+## 测试接缝与生产打包取舍
 
-## 测试接缝与生产打包
-
-- **高保真零端口测试**：所有路由集成测试使用 `buildApp({ dbHandle })` + PGlite（真实 PostgreSQL WASM 引擎）+ `app.inject()`，毫秒级跑通完整鉴权、Zod 校验、唯一索引约束、事务 Outbox 与 `app.swagger()` 校验。
-- **生产打包（`apps/api/vite.config.ts`）**：`vp -C apps/api pack` 将内部 `@repo/*` 源码包内联打入 `dist/main.mjs`，同时显式外部化 `fastify`、`pino`、`/^pino-/`、`pg` 与 `@electric-sql/pglite`，防止 Pino 的 Worker Thread 传输模块打包后运行时找不到路径。
+- **零端口高保真测试**：路由集成测试采用内存注入请求搭配同引擎嵌入式 PostgreSQL，在不抢占网络端口的前提下真实校验鉴权门禁、参数校验、数据库唯一索引约束、事务 Outbox 与 OpenAPI 文档生成。
+- **生产打包边界**：打包时将工作区内部共享源码内联进单文件产物以精简部署体积，同时将框架、日志 Worker 线程库与数据库驱动保持外部化，避免动态工作线程路径在打包后失效。

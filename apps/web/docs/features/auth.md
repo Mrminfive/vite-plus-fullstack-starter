@@ -1,17 +1,13 @@
-# 前端功能规格：Auth
+# 前端功能规格：身份与会话（Auth）
 
-对应实现：`apps/web/src/features/auth/`；跨模块出口：`apps/web/src/features/auth/public.ts`。
+## 顶栏账号切换器
 
-## 账号切换器（`user-switcher.tsx`）
+账号切换器常驻顶部导航栏右侧，展示当前登录身份与所有可选示例账号：
 
-挂载于顶部导航栏右侧，通过 `authQueries.session()` 读取当前登录态与可用示例账号列表：
+- **切换账号**：选择任意示例账号（如管理员 Alice 或普通成员 Bob）后发起切换请求；成功后先原子清空全部服务端缓存与客户端界面状态，再拉取新身份会话，并弹出成功轻提示。
+- **退出登录**：选择未登录项后发起退出请求，同样执行原子会话清理并弹出已退出提示。
+- **防并发保护**：切换或退出请求进行中禁用下拉选择控件，避免连续切换导致会话乱序。
 
-- 下拉选择任意示例账号（Alice / Bob）时，调用 `POST /api/v1/auth/switch-user`；成功后执行 `resetSessionState(queryClient)` 清空全部查询缓存与客户端 Store，再以 `queryClient.query(authQueries.session())` 拉取新会话，并弹出成功 Toast。
-- 选择 `Signed out` 时，调用 `POST /api/v1/auth/logout`，同样触发原子会话清理并弹出 `Signed out` 提示。
-- 切换或登出请求进行中禁用下拉框，防止并发切号。
+## 跨业务域公开能力
 
-## 跨 Feature 公开能力（`public.ts`）
-
-- `useCurrentUser()`：向其他 Feature（如 `tasks`）提供只读 `{ user, isLoading }`，调用方无需感知 `auth` 内部接口与变更逻辑。
-- `UserSwitcher`：供 `app/layout.tsx` 挂载的顶栏身份切换组件。
-- `authQueries`：供路由预取或外部按需复用的查询工厂。
+身份模块向其他前端业务域与应用外壳提供只读当前用户状态查询、顶栏切换组件与会话预取能力，使消费方无需感知内部接口细节或会话清理流程。
