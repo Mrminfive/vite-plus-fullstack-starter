@@ -31,7 +31,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'vpx apps/api/src/main.ts',
+      command: 'vpx apps/server/src/main.ts',
       cwd: ROOT_DIR,
       url: `${API_URL}/api/v1/health`,
       reuseExistingServer: !process.env.CI,

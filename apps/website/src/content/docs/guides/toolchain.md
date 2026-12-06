@@ -12,6 +12,7 @@ description: 使用 Vite+ 统一承载格式化、边界围栏、测试、打包
 | `vp check`              | 一站式执行格式化校验、静态与边界围栏检查、TypeScript 类型检查     |
 | `vp check --fix`        | 自动修复格式与可安全自动修复的静态问题                            |
 | `pnpm db:generate`      | 根据各业务域 Schema 生成统一权威的 Drizzle 数据库迁移脚本         |
+| `pnpm openapi:export`   | 零端口导出最新 OpenAPI 3 接口规范文件供外部集成消费               |
 | `vp run -r build`       | 按依赖拓扑构建全部应用与后端产物                                  |
 | `vp run verify`         | 全仓验收流水线（`check` → 构建 → 全仓单元与集成测试），带本地缓存 |
 | `pnpm test:e2e:install` | 首次安装 Playwright Chromium 浏览器运行环境                       |

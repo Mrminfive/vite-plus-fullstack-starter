@@ -7,7 +7,7 @@ export default defineConfig({
   defaultPackage: {
     dev: './apps/web',
     build: './apps/web',
-    pack: './apps/api',
+    pack: './apps/server',
   },
 
   fmt: {
@@ -18,6 +18,7 @@ export default defineConfig({
       '**/dist/**',
       '**/.astro/**',
       'packages/db/migrations/**',
+      'packages/contracts/generated/**',
       '.vite-hooks/_/**',
       '.agents/skills/**',
       'skills-lock.json',
@@ -36,6 +37,7 @@ export default defineConfig({
       '**/.agents/skills/**',
       '**/coverage/**',
       'packages/db/migrations/**',
+      'packages/contracts/generated/**',
       'e2e/playwright-report/**',
       'e2e/test-results/**',
     ],
@@ -55,7 +57,7 @@ export default defineConfig({
       },
       {
         files: [
-          'apps/api/**',
+          'apps/server/**',
           'packages/db/**',
           'packages/env/src/server.ts',
           'tooling/scripts/**',
@@ -97,7 +99,7 @@ export default defineConfig({
       },
       verify: {
         command: 'vp run -r test',
-        dependsOn: ['check', '@repo/web#build', '@repo/website#build', '@repo/api#build'],
+        dependsOn: ['check', '@repo/web#build', '@repo/website#build', '@repo/server#build'],
         cache: false,
       },
       e2e: {

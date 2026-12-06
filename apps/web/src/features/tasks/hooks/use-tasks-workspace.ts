@@ -87,15 +87,25 @@ export function useTasksWorkspace(filters: TaskListSearch): TasksWorkspaceViewMo
   };
 
   const advanceStatus = (task: Pick<Task, 'id' | 'status'>) => {
-    updateTask.mutate({
-      id: task.id,
-      body: { status: NEXT_STATUS[task.status] },
-    });
+    updateTask.mutate(
+      {
+        id: task.id,
+        body: { status: NEXT_STATUS[task.status] },
+      },
+      {
+        onError: (err) => {
+          pushToast({ tone: 'error', message: err.message });
+        },
+      },
+    );
   };
 
   const deleteTask = (task: Pick<Task, 'id' | 'title'>) => {
     deleteTaskMutation.mutate(task.id, {
       onSuccess: () => pushToast({ tone: 'info', message: `Deleted "${task.title}"` }),
+      onError: (err) => {
+        pushToast({ tone: 'error', message: err.message });
+      },
     });
   };
 

@@ -8,20 +8,28 @@ describe('shared contracts parsing and fallback guarantees', () => {
       TaskListSearchSchema.parse({
         status: 'invalid_status',
         q: 'x'.repeat(81),
+        limit: '999',
+        offset: '-3',
       }),
     ).toEqual({
       status: undefined,
       q: undefined,
+      limit: undefined,
+      offset: undefined,
     });
 
     expect(
       TaskListSearchSchema.parse({
         status: 'in_progress',
         q: '  release  ',
+        limit: '25',
+        offset: '10',
       }),
     ).toEqual({
       status: 'in_progress',
       q: 'release',
+      limit: 25,
+      offset: 10,
     });
   });
 

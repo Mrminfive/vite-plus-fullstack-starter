@@ -8,6 +8,8 @@ describe('environment variable parsing and safety defaults', () => {
     expect(devEnv.NODE_ENV).toBe('development');
     expect(devEnv.ENABLE_DEMO_AUTH).toBe(true);
     expect(devEnv.PORT).toBe(3001);
+    expect(devEnv.RATE_LIMIT_MAX).toBe(120);
+    expect(devEnv.OUTBOX_POLL_INTERVAL_MS).toBe(5_000);
 
     const prodEnv = parseServerEnv({ NODE_ENV: 'production' });
     expect(prodEnv.ENABLE_DEMO_AUTH).toBe(false);

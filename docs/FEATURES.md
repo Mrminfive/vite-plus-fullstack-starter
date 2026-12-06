@@ -5,8 +5,8 @@
 ## 角色与范围
 
 - **访客（未登录）**：只读查看服务健康状态与任务列表，禁止任何写操作。
-- **成员 / 管理员（已登录）**：通过内置示例账号（Alice / Bob）切换身份，拥有任务创建、状态流转与删除权限，操作记录归属当前会话用户。
-- **非目标**：不内置生产级 OAuth / SSO、细粒度资源权限矩阵、实时推送或外部队列消费进程。
+- **成员 / 管理员（已登录）**：通过内置示例账号（Alice 管理员 / Bob 普通成员）切换身份，拥有任务创建权限；任务状态流转与删除实行资源级授权（普通成员仅可操作自己创建的任务，管理员可管理全部任务），操作记录归属当前会话用户。
+- **非目标**：不内置生产级 OAuth / SSO、复杂多租户 RBAC/ABAC 后台配置、实时推送或外部独立消息队列集群。
 
 ## 端到端核心旅程
 
@@ -16,8 +16,8 @@
 
 ## 子包功能规格索引
 
-| 功能域             | 后端规格                                                                 | 前端规格                                                              |
-| :----------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| 身份与会话（Auth） | [apps/api/docs/features/auth.md](../apps/api/docs/features/auth.md)      | [apps/web/docs/features/auth.md](../apps/web/docs/features/auth.md)   |
-| 任务协作（Tasks）  | [apps/api/docs/features/tasks.md](../apps/api/docs/features/tasks.md)    | [apps/web/docs/features/tasks.md](../apps/web/docs/features/tasks.md) |
-| 服务健康（Health） | 实时探活数据库连通性并返回存活状态、引擎类型与时间戳（不可用时返回 503） | 顶栏徽章展示接口在线状态与数据库引擎                                  |
+| 功能域             | 后端规格                                                                    | 前端规格                                                              |
+| :----------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| 身份与会话（Auth） | [apps/server/docs/features/auth.md](../apps/server/docs/features/auth.md)   | [apps/web/docs/features/auth.md](../apps/web/docs/features/auth.md)   |
+| 任务协作（Tasks）  | [apps/server/docs/features/tasks.md](../apps/server/docs/features/tasks.md) | [apps/web/docs/features/tasks.md](../apps/web/docs/features/tasks.md) |
+| 服务健康（Health） | 区分存活探针与数据库就绪探针，就绪探活不可用时返回 503 服务不可用错误       | 顶栏徽章展示接口在线状态与数据库引擎                                  |

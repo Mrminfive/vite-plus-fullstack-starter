@@ -75,6 +75,10 @@ export function createMockApiHandlers(state: MockApiState) {
       const url = new URL(request.url);
       const status = url.searchParams.get('status');
       const q = url.searchParams.get('q')?.toLowerCase();
+      const rawLimit = Number(url.searchParams.get('limit') ?? 20);
+      const rawOffset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(100, rawLimit) : 20;
+      const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
       const filtered = state.tasks.filter((item) => {
         if (status && item.status !== status) {
           return false;
@@ -84,9 +88,13 @@ export function createMockApiHandlers(state: MockApiState) {
         }
         return true;
       });
+      const pageItems = filtered.slice(offset, offset + limit);
       return HttpResponse.json({
-        items: filtered,
+        items: pageItems,
         total: filtered.length,
+        limit,
+        offset,
+        hasMore: offset + pageItems.length < filtered.length,
       });
     }),
 

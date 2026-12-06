@@ -9,6 +9,8 @@ const ServerEnvSchema = z
     PGLITE_DATA_DIR: z.string().optional(),
     DB_MIGRATIONS_DIR: z.string().optional(),
     ENABLE_DEMO_AUTH: z.enum(['true', 'false']).optional(),
+    RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(120),
+    OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(0).max(60_000).default(5_000),
   })
   .transform((env) => ({
     ...env,
@@ -30,5 +32,7 @@ export function parseServerEnv(raw: Record<string, string | undefined> = process
     PGLITE_DATA_DIR: raw.PGLITE_DATA_DIR || undefined,
     DB_MIGRATIONS_DIR: raw.DB_MIGRATIONS_DIR || undefined,
     ENABLE_DEMO_AUTH: raw.ENABLE_DEMO_AUTH || undefined,
+    RATE_LIMIT_MAX: raw.RATE_LIMIT_MAX || undefined,
+    OUTBOX_POLL_INTERVAL_MS: raw.OUTBOX_POLL_INTERVAL_MS || undefined,
   });
 }

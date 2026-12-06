@@ -22,6 +22,8 @@ export const tasksQueries = {
           params: {
             status: validated.status,
             q: validated.q,
+            limit: validated.limit !== undefined ? String(validated.limit) : undefined,
+            offset: validated.offset !== undefined ? String(validated.offset) : undefined,
           },
           signal,
         });

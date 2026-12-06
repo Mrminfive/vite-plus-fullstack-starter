@@ -8,6 +8,8 @@ function parseTaskSearch(searchParams: URLSearchParams): TaskListSearch {
   return TaskListSearchSchema.parse({
     status: searchParams.get('status') ?? undefined,
     q: searchParams.get('q') ?? undefined,
+    limit: searchParams.get('limit') ?? undefined,
+    offset: searchParams.get('offset') ?? undefined,
   });
 }
 

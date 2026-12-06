@@ -10,9 +10,30 @@ import { Pool } from 'pg';
 
 export type PgDb = PgDatabase<PgQueryResultHKT>;
 
+/**
+ * 统一的数据库执行器类型，兼容顶层连接与事务句柄，避免业务代码强转 tx。
+ */
+export type DbExecutor = Pick<PgDb, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
+
+/**
+ * 工作单元（Unit of Work）：由应用用例层按需开启事务，共享同一事务执行器。
+ */
+export interface UnitOfWork {
+  run<T>(work: (tx: DbExecutor) => Promise<T>): Promise<T>;
+}
+
+export function createUnitOfWork(db: PgDb): UnitOfWork {
+  return {
+    run(work) {
+      return db.transaction(async (tx) => work(tx as unknown as DbExecutor));
+    },
+  };
+}
+
 export interface DatabaseHandle {
   readonly kind: 'postgres' | 'pglite';
   readonly db: PgDb;
+  readonly uow: UnitOfWork;
   migrate(migrationsFolder?: string): Promise<void>;
   ping(): Promise<void>;
   executeRaw(sql: string): Promise<void>;
@@ -20,7 +41,7 @@ export interface DatabaseHandle {
 }
 
 /**
- * 兼容源码运行（packages/db/src）与服务端产物运行（apps/api/dist）的迁移目录解析。
+ * 兼容源码运行（packages/db/src）与服务端产物运行（apps/server/dist）的迁移目录解析。
  */
 export function resolveMigrationsFolder(explicitDir?: string): string {
   const candidates = [
@@ -53,6 +74,7 @@ export function createPostgresHandle(connectionString: string): DatabaseHandle {
   return {
     kind: 'postgres',
     db,
+    uow: createUnitOfWork(db),
     async migrate(migrationsFolder?: string) {
       await migrateNodePg(nodeDb, { migrationsFolder: resolveMigrationsFolder(migrationsFolder) });
     },
@@ -80,6 +102,7 @@ export async function createPgliteHandle(dataDir?: string): Promise<DatabaseHand
   return {
     kind: 'pglite',
     db,
+    uow: createUnitOfWork(db),
     async migrate(migrationsFolder?: string) {
       await migratePglite(pgliteDb, {
         migrationsFolder: resolveMigrationsFolder(migrationsFolder),

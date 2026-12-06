@@ -5,13 +5,13 @@
 - **工具链**：Vite+（`vp fmt`、`vp lint`、`vp check`、`vp test`、`vp pack`、`vp run`、`vp staged`、`vp hooks`、`vpx`）+ pnpm Workspaces
 - **前端（`apps/web`）**：React 19 + shadcn/ui + Tailwind CSS v4 + React Router + TanStack Query + Zustand
 - **官网与文档站（`apps/website`）**：Astro 7 + Starlight（静态 HTML 直出 / 按需 SSR + Pagefind 全文搜索）
-- **后端（`apps/api`）**：Fastify v5 + `fastify-type-provider-zod` + `@fastify/swagger` + Drizzle ORM + PostgreSQL
+- **后端（`apps/server`）**：Fastify v5 + `fastify-type-provider-zod` + `@fastify/swagger` + Drizzle ORM + PostgreSQL
 
 ## 文档导航
 
 - **仓库总览**：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)（系统架构设计）、[docs/FEATURES.md](./docs/FEATURES.md)（全仓功能地图）
 - **跨端契约**：[packages/contracts/docs/ARCHITECTURE.md](./packages/contracts/docs/ARCHITECTURE.md)
-- **后端设计**：[apps/api/docs/ARCHITECTURE.md](./apps/api/docs/ARCHITECTURE.md)、[apps/api/docs/features/auth.md](./apps/api/docs/features/auth.md)、[apps/api/docs/features/tasks.md](./apps/api/docs/features/tasks.md)
+- **后端设计**：[apps/server/docs/ARCHITECTURE.md](./apps/server/docs/ARCHITECTURE.md)、[apps/server/docs/features/auth.md](./apps/server/docs/features/auth.md)、[apps/server/docs/features/tasks.md](./apps/server/docs/features/tasks.md)
 - **前端设计**：[apps/web/docs/ARCHITECTURE.md](./apps/web/docs/ARCHITECTURE.md)、[apps/web/docs/DESIGN.md](./apps/web/docs/DESIGN.md)、[apps/web/docs/features/auth.md](./apps/web/docs/features/auth.md)、[apps/web/docs/features/tasks.md](./apps/web/docs/features/tasks.md)
 - **官网与文档站设计**：[apps/website/docs/ARCHITECTURE.md](./apps/website/docs/ARCHITECTURE.md)、[apps/website/docs/DESIGN.md](./apps/website/docs/DESIGN.md)
 
@@ -37,7 +37,7 @@ vite-plus-fullstack-starter/
 │   ├── db/                          # PostgreSQL / PGlite 连接、Outbox 底座与权威 migrations/
 │   └── env/                         # 前后端环境变量强校验与生产安全默认值（含单测）
 └── apps/
-    ├── api/                         # Fastify 后端（含 AGENTS.md、docs/、src/features/*、tests/integration/）
+    ├── server/                      # Fastify 后端（含 AGENTS.md、docs/、src/features/*、tests/integration/）
     ├── web/                         # React 前端（含 AGENTS.md、docs/、src/{app,shared,features}/*、tests/integration/）
     └── website/                     # Astro + Starlight 官网与文档站（HTML 直出，含 AGENTS.md、docs/、tests/）
 ```
@@ -52,7 +52,7 @@ vp install
 pnpm skills:install
 
 # 2. （可选）启动本地 Docker PostgreSQL
-#    未配置 DATABASE_URL 时，apps/api 自动回退嵌入式 PGlite（PostgreSQL WASM）运行
+#    未配置 DATABASE_URL 时，apps/server 自动回退嵌入式 PGlite（PostgreSQL WASM）运行
 pnpm db:up
 
 # 3. 并行启动后端 API (3001)、前端应用 (5173) 与官网文档站 (5174)
@@ -67,9 +67,10 @@ vp fmt --check            # 检查代码格式
 vp check                  # 静态门禁：format + lint + 边界围栏 + TypeScript 类型检查
 vp check --fix            # 自动修复格式与可修复 Lint 问题
 pnpm db:generate          # 根据各模块 Schema 生成权威 Drizzle 迁移脚本
+pnpm openapi:export       # 零端口导出 OpenAPI 3 JSON 规范至 packages/contracts/generated/
 vp -C packages/contracts test run  # 契约包单元测试
 vp -C packages/env test run        # 环境变量校验单元测试
-vp -C apps/api test run            # 后端切片与跨模块集成测试
+vp -C apps/server test run         # 后端切片与跨模块集成测试
 vp -C apps/web test run            # 前端单测与跨模块集成测试
 vp -C apps/website test run        # 官网与文档站直出产物测试
 vp run -r build           # 全仓生产构建

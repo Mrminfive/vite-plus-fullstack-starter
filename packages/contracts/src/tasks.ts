@@ -14,9 +14,14 @@ export const TaskSchema = z.object({
 });
 export type Task = z.infer<typeof TaskSchema>;
 
+export const DEFAULT_TASKS_PAGE_LIMIT = 20;
+export const MAX_TASKS_PAGE_LIMIT = 100;
+
 export const TaskListSearchSchema = z.object({
   status: TaskStatusSchema.optional().catch(undefined),
   q: z.string().trim().max(80).optional().catch(undefined),
+  limit: z.coerce.number().int().min(1).max(MAX_TASKS_PAGE_LIMIT).optional().catch(undefined),
+  offset: z.coerce.number().int().min(0).optional().catch(undefined),
 });
 export type TaskListSearch = z.infer<typeof TaskListSearchSchema>;
 
@@ -41,5 +46,8 @@ export type UpdateTaskBody = z.infer<typeof UpdateTaskBodySchema>;
 export const TaskListResponseSchema = z.object({
   items: z.array(TaskSchema),
   total: z.number().int().nonnegative(),
+  limit: z.number().int().min(1).max(MAX_TASKS_PAGE_LIMIT),
+  offset: z.number().int().nonnegative(),
+  hasMore: z.boolean(),
 });
 export type TaskListResponse = z.infer<typeof TaskListResponseSchema>;

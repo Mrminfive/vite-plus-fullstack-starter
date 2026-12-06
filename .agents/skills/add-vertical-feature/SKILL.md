@@ -14,14 +14,15 @@ description: 在本仓库中按全栈垂直分治架构新增一个完整业务 
 1. 新增 `packages/contracts/src/<name>.ts`，以 Zod v4 顶层格式 API（如 `z.uuid()`、`z.url()`）定义实体、请求体、响应体与 URL 查询参数（查询 Schema 附 `.catch(undefined)` 容错）。
 2. 在 `packages/contracts/package.json` 的 `exports` 中暴露 `./<name>`。
 
-## 2. 后端垂直切片（`apps/api/src/features/<name>/`）
+## 2. 后端垂直切片（`apps/server/src/features/<name>/`）
 
 1. `db/schema.ts`：声明独立 `pgSchema('<name>')` 表定义（跨模块只存对方 UUID），变更后执行 `pnpm db:generate` 生成统一 Drizzle 迁移（禁止手写 Bootstrap SQL）。
-2. `repo.ts`：实现持久化与事务逻辑；写操作按需通过按用户隔离的复合唯一 `(actorId, idempotency_key)` + `onConflictDoNothing` + 载荷摘要比对保证幂等，跨模块异步事件在同事务写入 `@repo/db/outbox`。
-3. `service.ts`：编写纯业务编排（不依赖 `fastify`）；跨模块同步读取调用目标模块 `public.ts` 的批量 Facade。
-4. `routes.ts`：声明非 `fp` Fastify 路由插件，写接口挂载 `preHandler: [app.requireAuth]`。
-5. `public.ts`：导出 `<name>FeaturePlugin` 与进程内 Facade，并在 `apps/api/src/app.ts` 完成挂载。
-6. `__tests__/routes.test.ts`：基于 PGlite + `dbHandle.migrate()` + `buildApp` + `app.inject()` 覆盖鉴权、主流程、幂等/Outbox、400/404/409 错误信封与 `app.swagger()`。
+2. `domain.ts` 与 `policy.ts`：编写纯领域规则、事件构造与资源授权策略（零 DB/Fastify 依赖，抛不含状态码的 `DomainError`）。
+3. `repo.ts`：实现纯持久化与行锁查询，接收 `DbExecutor`（不承载业务规则、不抛 `DomainError`、不自行开事务）。
+4. `service.ts`：按 CQRS-Lite 分离读写路径（读路径无事务开销并实施有界分页；写路径在 `uow.run(async (tx) => ...)` 中原子执行策略校验、仓储写入与强类型 `recordDomainEvent(tx, ...)`）；禁止导入 `fastify` 与 `./db/*`。
+5. `routes.ts`：声明非 `fp` Fastify 路由插件，写接口挂载 `preHandler: [app.requireAuth]` 并将 `req.actor` 传入用例层。
+6. `public.ts`：导出 `<name>FeaturePlugin` 与进程内 Facade，并在 `apps/server/src/app.ts` 完成挂载。
+7. `__tests__/`：补充纯 `domain.ts`/`policy.ts` 单测与基于 PGlite + `dbHandle.migrate()` + `buildApp` + `app.inject()` 的切片集成测试（覆盖 401/403/400/404/409、分页、幂等与 Outbox）。
 
 ## 3. 前端垂直切片（`apps/web/src/features/<name>/`）
 
@@ -36,7 +37,7 @@ description: 在本仓库中按全栈垂直分治架构新增一个完整业务 
 
 ## 4. 分层文档与验收
 
-1. 按需补充 `apps/api/docs/features/<name>.md`、`apps/web/docs/features/<name>.md` 与根 `docs/FEATURES.md` 索引（`docs/` 不引用具体代码或源码路径）。
+1. 按需补充 `apps/server/docs/features/<name>.md`、`apps/web/docs/features/<name>.md` 与根 `docs/FEATURES.md` 索引（`docs/` 不引用具体代码或源码路径）。
 2. 执行 `vp run verify`（以及涉及跨端主旅程时执行 `vp run e2e`）确认全部通过。
 
 **完成条件：**契约、后端、前端、测试与分层文档均已收口，且 `vp run verify` 在最终代码上 0 错误通过。

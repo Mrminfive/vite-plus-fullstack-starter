@@ -19,7 +19,7 @@
 │   ├── db/                       # 数据库连接/探活/迁移执行、Outbox 底座与权威 migrations/（严禁放业务表）
 │   └── env/                      # 前后端环境变量强校验与生产安全默认值（含单测）
 └── apps/
-    ├── api/                      # 后端应用（详见 apps/api/AGENTS.md）
+    ├── server/                   # 后端应用（详见 apps/server/AGENTS.md）
     ├── web/                      # 前端应用（详见 apps/web/AGENTS.md）
     └── website/                  # 官网与官方文档站（详见 apps/website/AGENTS.md）
 ```

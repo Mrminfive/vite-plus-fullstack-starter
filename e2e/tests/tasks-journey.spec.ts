@@ -67,12 +67,21 @@ test.describe('Full-stack browser integration (Web + /api proxy + Fastify + PGli
     await expect(page.getByText('Bob follow-up task', { exact: true })).toBeVisible();
     await expect(page.getByText(/by Bob \(Member\)/)).toBeVisible();
 
-    // 5. 逐条删除并等待列表行数收敛，再退出登录刷新确认恢复访客只读态
-    const deleteButtons = page.getByRole('button', { name: 'Delete' });
-    for (let remaining = await deleteButtons.count(); remaining > 0; remaining -= 1) {
-      await deleteButtons.first().click();
-      await expect(deleteButtons).toHaveCount(remaining - 1);
-    }
+    // 5. 验证领域权限边界：Bob（Member）删 Alice 的任务应收到 403 错误提示，删自身任务成功
+    const aliceTaskRow = page.locator('li', { hasText: 'Ship Playwright E2E' });
+    const bobTaskRow = page.locator('li', { hasText: 'Bob follow-up task' });
+
+    await aliceTaskRow.getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('status').last()).toContainText(/not allowed to modify task/i);
+    await expect(aliceTaskRow).toBeVisible();
+
+    await bobTaskRow.getByRole('button', { name: 'Delete' }).click();
+    await expect(bobTaskRow).toHaveCount(0);
+
+    // 切回 Alice（Admin）清理剩余任务并退出登录，刷新确认恢复访客只读态
+    await switcher.selectOption(ALICE_ID);
+    await expect(page.getByText('Signed in as Alice (Admin)')).toBeVisible();
+    await aliceTaskRow.getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByText('No tasks yet')).toBeVisible();
 
     await switcher.selectOption('');

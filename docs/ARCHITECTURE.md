@@ -35,7 +35,7 @@ flowchart TB
 ## 子包架构文档
 
 - 跨端契约层：[packages/contracts/docs/ARCHITECTURE.md](../packages/contracts/docs/ARCHITECTURE.md)
-- 后端架构：[apps/api/docs/ARCHITECTURE.md](../apps/api/docs/ARCHITECTURE.md)
+- 后端架构：[apps/server/docs/ARCHITECTURE.md](../apps/server/docs/ARCHITECTURE.md)
 - 前端架构：[apps/web/docs/ARCHITECTURE.md](../apps/web/docs/ARCHITECTURE.md)
 - 前端体验与视觉设计：[apps/web/docs/DESIGN.md](../apps/web/docs/DESIGN.md)
 - 官网与文档站架构与体验：[apps/website/docs/ARCHITECTURE.md](../apps/website/docs/ARCHITECTURE.md)、[apps/website/docs/DESIGN.md](../apps/website/docs/DESIGN.md)
