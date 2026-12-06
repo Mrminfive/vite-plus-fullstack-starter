@@ -39,7 +39,7 @@ export default defineConfig({
         ...reactLint,
       },
       {
-        files: ['apps/api/**', 'packages/db/**', 'packages/env/src/server.ts', 'tooling/hooks/**'],
+        files: ['apps/api/**', 'packages/db/**', 'packages/env/src/server.ts'],
         ...nodeLint,
       },
       {

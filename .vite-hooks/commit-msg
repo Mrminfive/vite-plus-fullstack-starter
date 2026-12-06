@@ -1,1 +1,1 @@
-node tooling/hooks/validate-commit-msg.mjs "$1"
+pnpm exec commitlint --edit "$1"
