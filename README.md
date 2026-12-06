@@ -31,6 +31,7 @@ vite-plus-fullstack-starter/
 ├── drizzle.config.ts                # 数据库 Schema 聚合配置
 ├── docker-compose.yml               # 本地 PostgreSQL 17 容器配置
 ├── .vite-hooks/                     # Vite+ 原生 Git Hooks（pre-commit + commit-msg）
+├── .vscode/                         # VS Code 推荐扩展与工作区配置（Vite+ / Oxc / Tailwind / TS 7）
 ├── tooling/                         # Vite+ Lint 边界围栏与工程脚本（link-skills.mjs）
 ├── packages/
 │   ├── contracts/                   # 共享 Zod 契约（含 docs/）
