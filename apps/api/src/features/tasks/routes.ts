@@ -13,6 +13,10 @@ import { z } from 'zod';
 import { AppError } from '../../shared/errors';
 import type { TasksService } from './service';
 
+const IdempotencyHeaderSchema = z.object({
+  'idempotency-key': z.string().trim().min(1).max(128).optional(),
+});
+
 export interface TasksRoutesOptions {
   service: TasksService;
 }
@@ -39,12 +43,14 @@ export const tasksRoutes: FastifyPluginAsync<TasksRoutesOptions> = async (app, o
     {
       preHandler: [app.requireAuth],
       schema: {
+        headers: IdempotencyHeaderSchema,
         body: CreateTaskBodySchema,
         response: {
           200: TaskSchema,
           201: TaskSchema,
           400: ApiErrorSchema,
           401: ApiErrorSchema,
+          409: ApiErrorSchema,
         },
       },
     },
@@ -56,7 +62,15 @@ export const tasksRoutes: FastifyPluginAsync<TasksRoutesOptions> = async (app, o
           message: 'Authentication required',
         });
       }
-      const { task, created } = await service.create(req.body, req.actor);
+      // 优先读取标准 Idempotency-Key 请求头，兼容请求体中的 idempotencyKey
+      const idempotencyKey = req.headers['idempotency-key'] ?? req.body.idempotencyKey;
+      const { task, created } = await service.create(
+        {
+          ...req.body,
+          ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+        },
+        req.actor,
+      );
       return reply.code(created ? 201 : 200).send(task);
     },
   );

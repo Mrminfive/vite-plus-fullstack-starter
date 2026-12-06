@@ -68,6 +68,8 @@ function crossFeaturePatterns(
       group: [
         `**/features/${other}/*`,
         `**/features/${other}/**`,
+        `@/features/${other}/*`,
+        `@/features/${other}/**`,
         `../${other}/*`,
         `../${other}/**`,
         `../../${other}/*`,
@@ -75,6 +77,8 @@ function crossFeaturePatterns(
         ...allowedEntries.flatMap((entry) => [
           `!**/features/${other}/${entry}`,
           `!**/features/${other}/${entry}.ts`,
+          `!@/features/${other}/${entry}`,
+          `!@/features/${other}/${entry}.ts`,
           `!../${other}/${entry}`,
           `!../${other}/${entry}.ts`,
           `!../../${other}/${entry}`,
@@ -138,6 +142,22 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
+    // 后端 shared 公共层必须严格领域无关，禁止反向依赖 features/
+    {
+      files: ['apps/api/src/shared/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            ...API_BASE_PATTERNS,
+            {
+              group: ['**/features/*', '**/features/**', '../features/*', '../features/**'],
+              message:
+                'apps/api/src/shared/** cannot import from features/; keep shared domain-free.',
+            },
+          ],
+        }),
+      },
+    },
     // shared 全局公共层必须严格领域无关，禁止反向依赖 features/ 或 app/
     {
       files: ['apps/web/src/shared/**'],
@@ -146,7 +166,16 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
           patterns: [
             ...WEB_BASE_PATTERNS,
             {
-              group: ['**/features/*', '**/features/**', '**/app/*', '**/app/**'],
+              group: [
+                '**/features/*',
+                '**/features/**',
+                '@/features/*',
+                '@/features/**',
+                '**/app/*',
+                '**/app/**',
+                '@/app/*',
+                '@/app/**',
+              ],
               message:
                 'apps/web/src/shared/** cannot import from features/ or app/; keep shared domain-free.',
             },
@@ -171,9 +200,14 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               group: [
                 '**/features/*',
                 '**/features/**',
+                '@/features/*',
+                '@/features/**',
                 '**/app/*',
                 '**/app/**',
+                '@/app/*',
+                '@/app/**',
                 '**/shared/api/*',
+                '@/shared/api/*',
               ],
               message: 'Global Zustand store cannot import features, app, or network client.',
             },
@@ -192,10 +226,16 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               group: [
                 '**/features/*/*',
                 '**/features/*/**',
+                '@/features/*/*',
+                '@/features/*/**',
                 '!**/features/*/public',
                 '!**/features/*/public.ts',
                 '!**/features/*/state',
                 '!**/features/*/state.ts',
+                '!@/features/*/public',
+                '!@/features/*/public.ts',
+                '!@/features/*/state',
+                '!@/features/*/state.ts',
               ],
               message:
                 'apps/web/src/app/** is the composition shell; only import features/*/public.ts or state.ts.',
@@ -221,28 +261,43 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         },
       },
       {
-        files: [`apps/api/src/features/${feature}/routes.ts`],
+        files: [
+          `apps/api/src/features/${feature}/routes.ts`,
+          `apps/api/src/features/${feature}/routes/**`,
+        ],
         rules: {
           'no-restricted-imports': makeRestrictedImportsRule({
             patterns: [
               ...API_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['@repo/db', '@repo/db/*', './repo', './repo.*', './db/*'],
-                message: 'routes.ts cannot access database or repo directly; call ./service.ts.',
+                group: [
+                  '@repo/db',
+                  '@repo/db/*',
+                  './repo',
+                  './repo.*',
+                  '../repo',
+                  '../repo.*',
+                  './db/*',
+                  '../db/*',
+                ],
+                message: 'routes cannot access database or repo directly; call service.',
               },
             ],
           }),
         },
       },
       {
-        files: [`apps/api/src/features/${feature}/service.ts`],
+        files: [
+          `apps/api/src/features/${feature}/service.ts`,
+          `apps/api/src/features/${feature}/services/**`,
+        ],
         rules: {
           'no-restricted-imports': makeRestrictedImportsRule({
             paths: [
               {
                 name: 'fastify',
-                message: 'service.ts must stay HTTP-framework agnostic; do not import fastify.',
+                message: 'service must stay HTTP-framework agnostic; do not import fastify.',
               },
             ],
             patterns: [...API_BASE_PATTERNS, ...crossPatterns],
@@ -272,7 +327,10 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         },
       },
       {
-        files: [`apps/web/src/features/${feature}/store.ts`],
+        files: [
+          `apps/web/src/features/${feature}/store.ts`,
+          `apps/web/src/features/${feature}/stores/**`,
+        ],
         rules: {
           'no-restricted-imports': makeRestrictedImportsRule({
             paths: [
@@ -286,7 +344,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...WEB_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['**/shared/api/*', './api/*'],
+                group: ['**/shared/api/*', '@/shared/api/*', './api/*', '../api/*'],
                 message:
                   'Zustand store cannot perform network I/O; use api/queries.ts or api/mutations.ts.',
               },
@@ -298,13 +356,42 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         files: [`apps/web/src/features/${feature}/components/**`],
         rules: {
           'no-restricted-imports': makeRestrictedImportsRule({
+            paths: [
+              {
+                name: '@tanstack/react-query',
+                message:
+                  'Components are presentation-only; move TanStack Query orchestration into feature hooks/.',
+              },
+            ],
             patterns: [
               ...WEB_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['**/shared/api/http-client*'],
+                group: [
+                  '**/shared/api/*',
+                  '@/shared/api/*',
+                  '../api/*',
+                  '../api/**',
+                  './api/*',
+                  './api/**',
+                ],
                 message:
-                  'Components cannot call http-client directly; use feature api/queries.ts or api/mutations.ts.',
+                  'Components cannot import feature api/ or http-client directly; consume props or feature hooks/.',
+              },
+            ],
+          }),
+        },
+      },
+      {
+        files: [`apps/web/src/features/${feature}/hooks/**`],
+        rules: {
+          'no-restricted-imports': makeRestrictedImportsRule({
+            patterns: [
+              ...WEB_BASE_PATTERNS,
+              ...crossPatterns,
+              {
+                group: ['../components/*', '../components/**'],
+                message: 'Feature hooks must stay view-agnostic and cannot import components/.',
               },
             ],
           }),
@@ -318,7 +405,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...WEB_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['../store', '../store.*', '../components/*'],
+                group: ['../store', '../store.*', '../stores/*', '../stores/**', '../components/*'],
                 message: 'Feature api layer cannot import UI Zustand store or components.',
               },
             ],

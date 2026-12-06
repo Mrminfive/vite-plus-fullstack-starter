@@ -1,3 +1,3 @@
 export { tasksQueries } from './api/queries';
-export { TasksPage, type TasksPageProps } from './components/tasks-page';
+export type { TasksViewProps } from './components/tasks-view';
 export { createTasksRoutes } from './routes';

@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { ApiErrorSchema } from '../errors';
+import { CreateTaskBodySchema, TaskListSearchSchema } from '../tasks';
+
+describe('shared contracts parsing and fallback guarantees', () => {
+  it('degrades invalid URL search parameters safely to undefined', () => {
+    expect(
+      TaskListSearchSchema.parse({
+        status: 'invalid_status',
+        q: 'x'.repeat(81),
+      }),
+    ).toEqual({
+      status: undefined,
+      q: undefined,
+    });
+
+    expect(
+      TaskListSearchSchema.parse({
+        status: 'in_progress',
+        q: '  release  ',
+      }),
+    ).toEqual({
+      status: 'in_progress',
+      q: 'release',
+    });
+  });
+
+  it('trims task creation title, applies default status, and rejects whitespace-only titles', () => {
+    expect(CreateTaskBodySchema.parse({ title: '  Ship tests  ' })).toEqual({
+      title: 'Ship tests',
+      status: 'todo',
+    });
+    expect(CreateTaskBodySchema.safeParse({ title: '   ' }).success).toBe(false);
+  });
+
+  it('accepts canonical error envelope codes including CONFLICT and SERVICE_UNAVAILABLE', () => {
+    expect(
+      ApiErrorSchema.safeParse({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Database unreachable',
+        requestId: 'req-123',
+      }).success,
+    ).toBe(true);
+    expect(
+      ApiErrorSchema.safeParse({
+        code: 'UNKNOWN_CODE',
+        message: 'Bad code',
+        requestId: 'req-123',
+      }).success,
+    ).toBe(false);
+  });
+});

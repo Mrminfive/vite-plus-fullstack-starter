@@ -5,7 +5,7 @@ import { createAuthRepo } from './repo';
 import { authRoutes, DEMO_SESSION_COOKIE } from './routes';
 import { createAuthService } from './service';
 
-export { AUTH_BOOTSTRAP_SQL, DEMO_USERS } from './db/schema';
+export { DEMO_USERS, seedDemoUsers } from './db/schema';
 export { DEMO_SESSION_COOKIE };
 
 export interface AuthFacade {
@@ -27,9 +27,16 @@ export function createAuthFacade(db: PgDb): AuthFacade {
 
 export interface AuthFeatureOptions {
   db: PgDb;
+  demoAuthEnabled?: boolean;
+  secureCookies?: boolean;
 }
 
 export const authFeaturePlugin: FastifyPluginAsync<AuthFeatureOptions> = async (app, opts) => {
-  const service = createAuthService(createAuthRepo(opts.db));
-  await app.register(authRoutes, { service });
+  const service = createAuthService(createAuthRepo(opts.db), {
+    demoAuthEnabled: opts.demoAuthEnabled,
+  });
+  await app.register(authRoutes, {
+    service,
+    secureCookies: opts.secureCookies,
+  });
 };

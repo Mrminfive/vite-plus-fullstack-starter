@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter } from 'react-router';
+import { RouteErrorFallback } from '@/shared/components/route-error-fallback';
 import { healthQueries } from '../features/health/public';
 import { createTasksRoutes } from '../features/tasks/public';
 import { HomePage, RootLayout } from './layout';
@@ -12,6 +13,7 @@ export function createAppRouter(queryClient: QueryClient) {
     {
       path: '/',
       Component: RootLayout,
+      ErrorBoundary: RouteErrorFallback,
       HydrateFallback: () => <p>Loading application...</p>,
       children: [
         {

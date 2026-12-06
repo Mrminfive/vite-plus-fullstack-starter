@@ -1,4 +1,18 @@
+import fs from 'node:fs';
 import { defineConfig } from 'vite-plus';
+
+interface ApiPackageJson {
+  dependencies?: Record<string, string>;
+}
+
+const pkg = JSON.parse(
+  fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as ApiPackageJson;
+
+// 自动外部化所有非工作区运行时依赖（含子路径），避免新增依赖后遗漏手工清单
+const externalRuntimeDeps = Object.keys(pkg.dependencies ?? {})
+  .filter((name) => !name.startsWith('@repo/'))
+  .map((name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:/|$)`));
 
 export default defineConfig({
   pack: {
@@ -9,24 +23,13 @@ export default defineConfig({
     clean: true,
     dts: false,
     deps: {
-      // 将内部工作区源码包内联打进 dist，原生与 Worker 运行时依赖保持外部化
+      // 将内部工作区源码包内联打进 dist，外部运行时与日志 Worker 保持外部化
       alwaysBundle: [/^@repo\//],
-      neverBundle: [
-        'fastify',
-        'fastify-plugin',
-        'fastify-type-provider-zod',
-        '@fastify/swagger',
-        'pino',
-        /^pino-/,
-        'pg',
-        '@electric-sql/pglite',
-        'drizzle-orm',
-        'zod',
-      ],
+      neverBundle: [...externalRuntimeDeps, 'pino', /^pino-/],
     },
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
   },
 });

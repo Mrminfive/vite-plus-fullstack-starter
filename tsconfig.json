@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "drizzle.config.ts", "tooling/**/*.ts"]
+  "include": ["vite.config.ts", "drizzle.config.ts", "tooling/**/*.ts", "e2e/**/*.ts"]
 }

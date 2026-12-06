@@ -31,15 +31,22 @@ function readCookie(cookieHeader: string | undefined, name: string): string | un
 
 export interface AuthPluginOptions {
   authFacade: AuthFacade;
+  demoAuthEnabled?: boolean;
 }
 
 /**
  * 全局认证基础设施插件（必须使用 fastify-plugin 包裹，确保 request.actor 与 app.requireAuth 向上透传给业务路由）。
  */
 export const authPlugin = fp<AuthPluginOptions>(async (app, opts) => {
+  const demoAuthEnabled = opts.demoAuthEnabled ?? true;
   app.decorateRequest('actor', null);
 
   app.addHook('onRequest', async (req) => {
+    if (!demoAuthEnabled) {
+      req.actor = null;
+      return;
+    }
+
     const headerId =
       typeof req.headers['x-demo-user-id'] === 'string' ? req.headers['x-demo-user-id'] : undefined;
     const cookieId = readCookie(req.headers.cookie, DEMO_SESSION_COOKIE);

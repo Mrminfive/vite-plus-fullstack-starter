@@ -27,7 +27,11 @@ vp run dev
 ## 验收全仓
 
 ```bash
+# 日常全仓验收：格式化、静态边界与类型检查、三端构建与单元/集成测试
 vp run verify
+
+# 跨应用真实浏览器全栈集成测试（首次缺浏览器可执行 pnpm test:e2e:install）
+vp run e2e
 ```
 
-单条命令依次完成全仓格式化校验、静态与类型检查、三端生产构建以及全部自动化测试。
+`vp run verify` 负责秒级日常全仓门禁；`vp run e2e` 通过 Playwright 自动拉起嵌入式 PGlite 后端与前端同源代理，验证真实浏览器中的 Cookie 会话持久化与完整业务旅程。

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type {
   CreateTaskBody,
   TaskListSearch,
@@ -18,13 +19,15 @@ export interface StoredTask {
   updatedAt: string;
 }
 
+export type CreateTaskResult =
+  | { kind: 'created'; task: StoredTask }
+  | { kind: 'replayed'; task: StoredTask }
+  | { kind: 'conflict' };
+
 export interface TasksRepo {
   list(filters: TaskListSearch): Promise<StoredTask[]>;
   findById(id: string): Promise<StoredTask | null>;
-  create(input: CreateTaskBody & { createdByUserId: string }): Promise<{
-    task: StoredTask;
-    created: boolean;
-  }>;
+  create(input: CreateTaskBody & { createdByUserId: string }): Promise<CreateTaskResult>;
   update(id: string, input: UpdateTaskBody): Promise<StoredTask | null>;
   remove(id: string): Promise<boolean>;
 }
@@ -38,6 +41,10 @@ function toStoredTask(row: TaskRow): StoredTask {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
+}
+
+function hashCreatePayload(title: string, status: TaskStatus): string {
+  return createHash('sha256').update(JSON.stringify({ title, status })).digest('hex');
 }
 
 export function createTasksRepo(db: PgDb): TasksRepo {
@@ -66,6 +73,10 @@ export function createTasksRepo(db: PgDb): TasksRepo {
     },
 
     async create(input) {
+      const payloadHash = input.idempotencyKey
+        ? hashCreatePayload(input.title, input.status)
+        : null;
+
       // 在同一 PostgreSQL 事务中原子写入任务并追加领域事件到 shared.outbox_events
       return db.transaction(async (tx) => {
         const txDb = tx as unknown as PgDb;
@@ -76,8 +87,11 @@ export function createTasksRepo(db: PgDb): TasksRepo {
             status: input.status,
             createdByUserId: input.createdByUserId,
             idempotencyKey: input.idempotencyKey ?? null,
+            idempotencyPayloadHash: payloadHash,
           })
-          .onConflictDoNothing({ target: tasksTable.idempotencyKey })
+          .onConflictDoNothing({
+            target: [tasksTable.createdByUserId, tasksTable.idempotencyKey],
+          })
           .returning();
 
         const first = inserted[0];
@@ -92,17 +106,25 @@ export function createTasksRepo(db: PgDb): TasksRepo {
               createdByUserId: task.createdByUserId,
             },
           });
-          return { task, created: true };
+          return { kind: 'created', task };
         }
 
         if (input.idempotencyKey) {
           const [existing] = await txDb
             .select()
             .from(tasksTable)
-            .where(eq(tasksTable.idempotencyKey, input.idempotencyKey))
+            .where(
+              and(
+                eq(tasksTable.createdByUserId, input.createdByUserId),
+                eq(tasksTable.idempotencyKey, input.idempotencyKey),
+              ),
+            )
             .limit(1);
           if (existing) {
-            return { task: toStoredTask(existing), created: false };
+            if (existing.idempotencyPayloadHash !== payloadHash) {
+              return { kind: 'conflict' };
+            }
+            return { kind: 'replayed', task: toStoredTask(existing) };
           }
         }
 
@@ -113,6 +135,17 @@ export function createTasksRepo(db: PgDb): TasksRepo {
     async update(id, input) {
       return db.transaction(async (tx) => {
         const txDb = tx as unknown as PgDb;
+        const [previous] = await txDb
+          .select({ status: tasksTable.status })
+          .from(tasksTable)
+          .where(eq(tasksTable.id, id))
+          .for('update')
+          .limit(1);
+
+        if (!previous) {
+          return null;
+        }
+
         const [updated] = await txDb
           .update(tasksTable)
           .set({
@@ -128,7 +161,8 @@ export function createTasksRepo(db: PgDb): TasksRepo {
         }
 
         const task = toStoredTask(updated);
-        if (input.status === 'done') {
+        // 仅当任务从非 done 真实跃迁至 done 时才追加完成事件，避免重复触发
+        if (previous.status !== 'done' && task.status === 'done') {
           await appendOutboxEvent(txDb, {
             eventType: 'tasks.completed',
             aggregateId: task.id,
@@ -140,11 +174,24 @@ export function createTasksRepo(db: PgDb): TasksRepo {
     },
 
     async remove(id) {
-      const deleted = await db
-        .delete(tasksTable)
-        .where(eq(tasksTable.id, id))
-        .returning({ id: tasksTable.id });
-      return deleted.length > 0;
+      return db.transaction(async (tx) => {
+        const txDb = tx as unknown as PgDb;
+        const [deleted] = await txDb
+          .delete(tasksTable)
+          .where(eq(tasksTable.id, id))
+          .returning({ id: tasksTable.id, title: tasksTable.title });
+
+        if (!deleted) {
+          return false;
+        }
+
+        await appendOutboxEvent(txDb, {
+          eventType: 'tasks.deleted',
+          aggregateId: deleted.id,
+          payload: { taskId: deleted.id, title: deleted.title },
+        });
+        return true;
+      });
     },
   };
 }

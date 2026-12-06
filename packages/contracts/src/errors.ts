@@ -6,6 +6,7 @@ export const ApiErrorCodeSchema = z.enum([
   'FORBIDDEN',
   'NOT_FOUND',
   'CONFLICT',
+  'SERVICE_UNAVAILABLE',
   'INTERNAL_ERROR',
 ]);
 

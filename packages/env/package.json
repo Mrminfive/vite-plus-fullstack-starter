@@ -7,6 +7,9 @@
     "./server": "./src/server.ts",
     "./client": "./src/client.ts"
   },
+  "scripts": {
+    "test": "vp test run"
+  },
   "dependencies": {
     "zod": "^4.6.7"
   }

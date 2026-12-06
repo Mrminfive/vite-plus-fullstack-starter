@@ -1,74 +1,113 @@
-import type { TaskListSearch, TaskStatus } from '@repo/contracts/tasks';
-import { useQuery } from '@tanstack/react-query';
-import type { SubmitEvent } from 'react';
+import type { Task, TaskListSearch, TaskStatus } from '@repo/contracts/tasks';
+import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { EmptyState } from '@/shared/components/empty-state';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
-import { useToastActions } from '@/shared/stores/toast';
 import { formatShortDateTime } from '@/shared/utils/format-date';
-import { useCurrentUser } from '../../auth/public';
-import {
-  useCreateTaskMutation,
-  useDeleteTaskMutation,
-  useUpdateTaskMutation,
-} from '../api/mutations';
-import { tasksQueries } from '../api/queries';
-import { useSelectedTaskIds, useTaskDraftTitle, useTasksUiActions } from '../store';
 
-export interface TasksPageProps {
+export interface TasksViewProps {
+  currentUserName: string | null;
+  tasks: readonly Task[];
+  total: number;
+  isLoading: boolean;
+  errorMessage: string | null;
+  isCreating: boolean;
+  draftTitle: string;
+  selectedIds: readonly string[];
   filters: TaskListSearch;
   onFiltersChange: (next: TaskListSearch) => void;
+  onDraftTitleChange: (value: string) => void;
+  onSubmitDraft: () => void;
+  onAdvanceStatus: (task: Pick<Task, 'id' | 'status'>) => void;
+  onDeleteTask: (task: Pick<Task, 'id' | 'title'>) => void;
+  onToggleSelected: (id: string) => void;
+  onClearSelected: () => void;
 }
 
-const NEXT_STATUS: Record<TaskStatus, TaskStatus> = {
-  todo: 'in_progress',
-  in_progress: 'done',
-  done: 'todo',
-};
+const SEARCH_DEBOUNCE_MS = 250;
 
-export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
-  const { user } = useCurrentUser();
-  const { data, isLoading, isError, error } = useQuery(tasksQueries.list(filters));
-  const createTask = useCreateTaskMutation();
-  const updateTask = useUpdateTaskMutation();
-  const deleteTask = useDeleteTaskMutation();
+/**
+ * 纯视图组件（Presentation）：
+ * 仅消费扁平 Props 与处理局部输入防抖等视图交互态，不感知 Query、HTTP、Store 或认证细节。
+ */
+export function TasksView({
+  currentUserName,
+  tasks,
+  total,
+  isLoading,
+  errorMessage,
+  isCreating,
+  draftTitle,
+  selectedIds,
+  filters,
+  onFiltersChange,
+  onDraftTitleChange,
+  onSubmitDraft,
+  onAdvanceStatus,
+  onDeleteTask,
+  onToggleSelected,
+  onClearSelected,
+}: TasksViewProps) {
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [localSearch, setLocalSearch] = useState<string | null>(null);
+  const searchValue = localSearch ?? filters.q ?? '';
+  const isAuthenticated = currentUserName !== null;
 
-  const draftTitle = useTaskDraftTitle();
-  const selectedIds = useSelectedTaskIds();
-  const { setDraftTitle, toggleSelected, clearSelected } = useTasksUiActions();
-  const { push: pushToast } = useToastActions();
+  useEffect(
+    () => () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleSearchChange = (nextValue: string) => {
+    setLocalSearch(nextValue);
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null;
+      setLocalSearch(null);
+      onFiltersChange({
+        status: filters.status,
+        q: nextValue.trim() || undefined,
+      });
+    }, SEARCH_DEBOUNCE_MS);
+  };
+
+  const handleStatusChange = (val: string) => {
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    const q = searchValue.trim() || undefined;
+    setLocalSearch(null);
+    onFiltersChange({
+      status: val === '' ? undefined : (val as TaskStatus),
+      q,
+    });
+  };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmed = draftTitle.trim();
-    if (!trimmed) {
-      return;
-    }
-    createTask.mutate(
-      { title: trimmed, status: 'todo' },
-      {
-        onSuccess: (created) => {
-          setDraftTitle('');
-          pushToast({ tone: 'success', message: `Created "${created.title}"` });
-        },
-        onError: (err) => {
-          pushToast({ tone: 'error', message: err.message });
-        },
-      },
-    );
+    onSubmitDraft();
   };
 
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-        <CardTitle>Tasks ({data?.total ?? 0})</CardTitle>
+        <CardTitle>Tasks ({total})</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">
-            {user ? `Signed in as ${user.name}` : 'Select a demo user in header to create/edit'}
+            {currentUserName
+              ? `Signed in as ${currentUserName}`
+              : 'Select a demo user in header to create/edit'}
           </span>
           {selectedIds.length > 0 && (
-            <Button variant="outline" size="sm" onClick={clearSelected}>
+            <Button variant="outline" size="sm" onClick={onClearSelected}>
               Clear selection ({selectedIds.length})
             </Button>
           )}
@@ -80,13 +119,13 @@ export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
           <Input
             aria-label="New task title"
             className="flex-1"
-            placeholder={user ? 'Add a task…' : 'Sign in first to add tasks…'}
+            placeholder={isAuthenticated ? 'Add a task…' : 'Sign in first to add tasks…'}
             value={draftTitle}
-            disabled={!user}
-            onChange={(e) => setDraftTitle(e.target.value)}
+            disabled={!isAuthenticated}
+            onChange={(e) => onDraftTitleChange(e.target.value)}
           />
-          <Button type="submit" disabled={!user || createTask.isPending}>
-            {createTask.isPending ? 'Adding…' : 'Add Task'}
+          <Button type="submit" disabled={!isAuthenticated || isCreating}>
+            {isCreating ? 'Adding…' : 'Add Task'}
           </Button>
         </form>
 
@@ -95,13 +134,7 @@ export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
             aria-label="Filter by status"
             className="h-9 rounded-md border border-input bg-card px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={filters.status ?? ''}
-            onChange={(e) => {
-              const val = e.target.value;
-              onFiltersChange({
-                ...filters,
-                status: val === '' ? undefined : (val as TaskStatus),
-              });
-            }}
+            onChange={(e) => handleStatusChange(e.target.value)}
           >
             <option value="">All statuses</option>
             <option value="todo">Todo</option>
@@ -113,37 +146,32 @@ export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
             aria-label="Search tasks"
             className="w-56"
             placeholder="Filter by title…"
-            value={filters.q ?? ''}
-            onChange={(e) =>
-              onFiltersChange({
-                ...filters,
-                q: e.target.value || undefined,
-              })
-            }
+            value={searchValue}
+            onChange={(e) => handleSearchChange(e.target.value)}
           />
         </div>
 
         {isLoading && <p className="text-sm text-muted-foreground">Loading tasks…</p>}
-        {isError && (
+        {errorMessage && (
           <p role="alert" className="text-sm text-destructive">
-            Failed to load tasks: {error.message}
+            Failed to load tasks: {errorMessage}
           </p>
         )}
 
-        {data && data.items.length === 0 && (
+        {!isLoading && !errorMessage && tasks.length === 0 && (
           <EmptyState
             title="No tasks yet"
             description={
-              user
+              isAuthenticated
                 ? 'Create your first task above to verify the full vertical slice.'
                 : 'Pick a demo user in the top-right switcher, then add a task.'
             }
           />
         )}
 
-        {data && data.items.length > 0 && (
+        {tasks.length > 0 && (
           <ul className="space-y-2">
-            {data.items.map((task) => {
+            {tasks.map((task) => {
               const selected = selectedIds.includes(task.id);
               return (
                 <li
@@ -156,7 +184,7 @@ export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
                         type="checkbox"
                         className="size-4 accent-primary"
                         checked={selected}
-                        onChange={() => toggleSelected(task.id)}
+                        onChange={() => onToggleSelected(task.id)}
                       />
                       <span>{task.title}</span>
                     </label>
@@ -169,26 +197,16 @@ export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={!user}
-                      onClick={() =>
-                        updateTask.mutate({
-                          id: task.id,
-                          body: { status: NEXT_STATUS[task.status] },
-                        })
-                      }
+                      disabled={!isAuthenticated}
+                      onClick={() => onAdvanceStatus(task)}
                     >
                       {task.status}
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={!user}
-                      onClick={() =>
-                        deleteTask.mutate(task.id, {
-                          onSuccess: () =>
-                            pushToast({ tone: 'info', message: `Deleted "${task.title}"` }),
-                        })
-                      }
+                      disabled={!isAuthenticated}
+                      onClick={() => onDeleteTask(task)}
                     >
                       Delete
                     </Button>

@@ -5,8 +5,6 @@ import { createTasksRepo } from './repo';
 import { tasksRoutes } from './routes';
 import { createTasksService } from './service';
 
-export { TASKS_BOOTSTRAP_SQL } from './db/schema';
-
 export interface TasksFeatureOptions {
   db: PgDb;
   authFacade: AuthFacade;

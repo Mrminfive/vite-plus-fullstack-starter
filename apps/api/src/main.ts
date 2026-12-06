@@ -1,9 +1,9 @@
 import { createPgliteHandle, createPostgresHandle } from '@repo/db/client';
-import { OUTBOX_BOOTSTRAP_SQL } from '@repo/db/outbox';
 import { parseServerEnv } from '@repo/env/server';
 import { buildApp } from './app';
-import { AUTH_BOOTSTRAP_SQL } from './features/auth/public';
-import { TASKS_BOOTSTRAP_SQL } from './features/tasks/public';
+import { seedDemoUsers } from './features/auth/public';
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function main() {
   const env = parseServerEnv();
@@ -11,17 +11,40 @@ async function main() {
     ? createPostgresHandle(env.DATABASE_URL)
     : await createPgliteHandle(env.PGLITE_DATA_DIR);
 
-  await dbHandle.executeRaw(OUTBOX_BOOTSTRAP_SQL);
-  await dbHandle.executeRaw(AUTH_BOOTSTRAP_SQL);
-  await dbHandle.executeRaw(TASKS_BOOTSTRAP_SQL);
+  await dbHandle.migrate(env.DB_MIGRATIONS_DIR);
+  if (env.ENABLE_DEMO_AUTH) {
+    await seedDemoUsers(dbHandle.db);
+  }
 
-  const app = await buildApp({ dbHandle });
+  const app = await buildApp({
+    dbHandle,
+    demoAuthEnabled: env.ENABLE_DEMO_AUTH,
+    secureCookies: env.NODE_ENV === 'production',
+  });
 
+  let shuttingDown = false;
   const shutdown = async (signal: string) => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
     app.log.info({ signal }, 'Shutting down gracefully');
-    await app.close();
-    await dbHandle.close();
-    process.exit(0);
+
+    const forceTimer = setTimeout(() => {
+      app.log.error('Graceful shutdown timed out; forcing exit');
+      process.exit(1);
+    }, SHUTDOWN_TIMEOUT_MS);
+    forceTimer.unref();
+
+    try {
+      await app.close();
+      await dbHandle.close();
+      clearTimeout(forceTimer);
+      process.exit(0);
+    } catch (err) {
+      app.log.error({ err }, 'Error during graceful shutdown');
+      process.exit(1);
+    }
   };
 
   process.on('SIGINT', () => {

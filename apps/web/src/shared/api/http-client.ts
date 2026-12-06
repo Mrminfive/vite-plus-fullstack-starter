@@ -35,16 +35,22 @@ async function request<T>(
   options?: {
     params?: Record<string, string | undefined>;
     body?: unknown;
+    headers?: Record<string, string>;
     signal?: AbortSignal;
   },
 ): Promise<T> {
+  const headers: Record<string, string> = { ...options?.headers };
   const init: RequestInit = {
     method,
+    credentials: clientEnv.VITE_API_BASE_URL ? 'include' : 'same-origin',
     signal: options?.signal,
   };
   if (method !== 'GET' && options?.body !== undefined) {
-    init.headers = { 'Content-Type': 'application/json' };
+    headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(options.body);
+  }
+  if (Object.keys(headers).length > 0) {
+    init.headers = headers;
   }
   const response = await fetch(buildUrl(path, options?.params), init);
 
@@ -76,12 +82,22 @@ async function request<T>(
 export const httpClient = {
   get: <T>(
     path: string,
-    opts?: { params?: Record<string, string | undefined>; signal?: AbortSignal },
+    opts?: {
+      params?: Record<string, string | undefined>;
+      headers?: Record<string, string>;
+      signal?: AbortSignal;
+    },
   ) => request<T>('GET', path, opts),
-  post: <T>(path: string, body: unknown, opts?: { signal?: AbortSignal }) =>
-    request<T>('POST', path, { body, signal: opts?.signal }),
-  patch: <T>(path: string, body: unknown, opts?: { signal?: AbortSignal }) =>
-    request<T>('PATCH', path, { body, signal: opts?.signal }),
-  delete: (path: string, opts?: { signal?: AbortSignal }) =>
-    request<void>('DELETE', path, { signal: opts?.signal }),
+  post: <T>(
+    path: string,
+    body: unknown,
+    opts?: { headers?: Record<string, string>; signal?: AbortSignal },
+  ) => request<T>('POST', path, { body, headers: opts?.headers, signal: opts?.signal }),
+  patch: <T>(
+    path: string,
+    body: unknown,
+    opts?: { headers?: Record<string, string>; signal?: AbortSignal },
+  ) => request<T>('PATCH', path, { body, headers: opts?.headers, signal: opts?.signal }),
+  delete: (path: string, opts?: { headers?: Record<string, string>; signal?: AbortSignal }) =>
+    request<void>('DELETE', path, { headers: opts?.headers, signal: opts?.signal }),
 };

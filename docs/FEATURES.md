@@ -16,8 +16,8 @@
 
 ## 子包功能规格索引
 
-| 功能域             | 后端规格                                                              | 前端规格                                                              |
-| :----------------- | :-------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| 身份与会话（Auth） | [apps/api/docs/features/auth.md](../apps/api/docs/features/auth.md)   | [apps/web/docs/features/auth.md](../apps/web/docs/features/auth.md)   |
-| 任务协作（Tasks）  | [apps/api/docs/features/tasks.md](../apps/api/docs/features/tasks.md) | [apps/web/docs/features/tasks.md](../apps/web/docs/features/tasks.md) |
-| 服务健康（Health） | 返回存活状态、当前数据库引擎与时间戳                                  | 顶栏徽章展示接口在线状态与数据库引擎                                  |
+| 功能域             | 后端规格                                                                 | 前端规格                                                              |
+| :----------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| 身份与会话（Auth） | [apps/api/docs/features/auth.md](../apps/api/docs/features/auth.md)      | [apps/web/docs/features/auth.md](../apps/web/docs/features/auth.md)   |
+| 任务协作（Tasks）  | [apps/api/docs/features/tasks.md](../apps/api/docs/features/tasks.md)    | [apps/web/docs/features/tasks.md](../apps/web/docs/features/tasks.md) |
+| 服务健康（Health） | 实时探活数据库连通性并返回存活状态、引擎类型与时间戳（不可用时返回 503） | 顶栏徽章展示接口在线状态与数据库引擎                                  |

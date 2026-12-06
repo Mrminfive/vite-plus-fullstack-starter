@@ -13,11 +13,13 @@ export const DEMO_SESSION_COOKIE = 'demo_uid';
 
 export interface AuthRoutesOptions {
   service: AuthService;
+  secureCookies?: boolean;
 }
 
 export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opts) => {
   const typedApp = app.withTypeProvider<ZodTypeProvider>();
   const { service } = opts;
+  const cookieAttrs = `Path=/; HttpOnly; SameSite=Lax${opts.secureCookies ? '; Secure' : ''}`;
 
   typedApp.get(
     '/session',
@@ -38,6 +40,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
         body: SwitchUserBodySchema,
         response: {
           200: UserSummarySchema,
+          403: ApiErrorSchema,
           404: ApiErrorSchema,
         },
       },
@@ -46,7 +49,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       const user = await service.switchUser(req.body.userId);
       reply.header(
         'set-cookie',
-        `${DEMO_SESSION_COOKIE}=${encodeURIComponent(user.id)}; Path=/; HttpOnly; SameSite=Lax`,
+        `${DEMO_SESSION_COOKIE}=${encodeURIComponent(user.id)}; ${cookieAttrs}`,
       );
       return user;
     },
@@ -62,10 +65,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       },
     },
     async (_req, reply) => {
-      reply.header(
-        'set-cookie',
-        `${DEMO_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-      );
+      reply.header('set-cookie', `${DEMO_SESSION_COOKIE}=; ${cookieAttrs}; Max-Age=0`);
       return reply.code(204).send(null);
     },
   );

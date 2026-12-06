@@ -1,9 +1,8 @@
 import { createPgliteHandle } from '@repo/db/client';
-import { OUTBOX_BOOTSTRAP_SQL, outboxEventsTable } from '@repo/db/outbox';
+import { outboxEventsTable } from '@repo/db/outbox';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { buildApp } from '../../../app';
-import { AUTH_BOOTSTRAP_SQL, DEMO_USERS } from '../../auth/public';
-import { TASKS_BOOTSTRAP_SQL } from '../public';
+import { DEMO_USERS, seedDemoUsers } from '../../auth/public';
 
 describe('Tasks vertical slice (/api/v1/tasks)', () => {
   let dbHandle: Awaited<ReturnType<typeof createPgliteHandle>>;
@@ -11,9 +10,8 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
 
   beforeAll(async () => {
     dbHandle = await createPgliteHandle();
-    await dbHandle.executeRaw(OUTBOX_BOOTSTRAP_SQL);
-    await dbHandle.executeRaw(AUTH_BOOTSTRAP_SQL);
-    await dbHandle.executeRaw(TASKS_BOOTSTRAP_SQL);
+    await dbHandle.migrate();
+    await seedDemoUsers(dbHandle.db);
     app = await buildApp({ dbHandle, logger: false });
     await app.ready();
   });
@@ -40,17 +38,17 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     });
   });
 
-  it('creates with idempotency, enriches author via authFacade, and writes transactional outbox events', async () => {
-    const authHeaders = { 'x-demo-user-id': DEMO_USERS.alice.id };
+  it('creates with user-scoped idempotency, detects payload conflict, and writes precise outbox events', async () => {
+    const aliceHeaders = { 'x-demo-user-id': DEMO_USERS.alice.id };
+    const bobHeaders = { 'x-demo-user-id': DEMO_USERS.bob.id };
 
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
-      headers: authHeaders,
+      headers: { ...aliceHeaders, 'idempotency-key': 'idem-task-1' },
       payload: {
         title: 'Ship Vite+ vertical slice',
         status: 'todo',
-        idempotencyKey: 'idem-task-1',
       },
     });
     expect(createRes.statusCode).toBe(201);
@@ -59,11 +57,11 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(created.createdByUserId).toBe(DEMO_USERS.alice.id);
     expect(created.createdByName).toBe(DEMO_USERS.alice.name);
 
-    // 重复 idempotencyKey 返回已有记录（200），且不会重复写入 Outbox 事件
+    // 同一用户使用相同 idempotencyKey 与相同载荷重试：返回已有记录（200），且不重复写 Outbox
     const retryRes = await app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
-      headers: authHeaders,
+      headers: aliceHeaders,
       payload: {
         title: 'Ship Vite+ vertical slice',
         status: 'todo',
@@ -73,9 +71,41 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(retryRes.statusCode).toBe(200);
     expect(retryRes.json().id).toBe(created.id);
 
+    // 同一用户使用相同 idempotencyKey 但载荷不同：返回 409 CONFLICT
+    const conflictRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tasks',
+      headers: { ...aliceHeaders, 'idempotency-key': 'idem-task-1' },
+      payload: {
+        title: 'Different payload with same key',
+        status: 'todo',
+      },
+    });
+    expect(conflictRes.statusCode).toBe(409);
+    expect(conflictRes.json()).toMatchObject({
+      code: 'CONFLICT',
+      requestId: expect.any(String),
+    });
+
+    // 不同用户（Bob）使用相同 idempotencyKey：互不干扰，独立创建属于 Bob 的任务
+    const bobCreateRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tasks',
+      headers: { ...bobHeaders, 'idempotency-key': 'idem-task-1' },
+      payload: {
+        title: 'Bob task with same key',
+        status: 'todo',
+      },
+    });
+    expect(bobCreateRes.statusCode).toBe(201);
+    const bobCreated = bobCreateRes.json();
+    expect(bobCreated.id).not.toBe(created.id);
+    expect(bobCreated.createdByUserId).toBe(DEMO_USERS.bob.id);
+    expect(bobCreated.createdByName).toBe(DEMO_USERS.bob.name);
+
     const eventsAfterCreate = await dbHandle.db.select().from(outboxEventsTable);
-    expect(eventsAfterCreate).toHaveLength(1);
-    expect(eventsAfterCreate[0]?.eventType).toBe('tasks.created');
+    expect(eventsAfterCreate).toHaveLength(2);
+    expect(eventsAfterCreate.map((e) => e.eventType)).toEqual(['tasks.created', 'tasks.created']);
 
     // 按关键字筛选并校验跨 Feature 批量补全作者信息
     const listRes = await app.inject({
@@ -86,31 +116,52 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(listRes.json().total).toBe(1);
     expect(listRes.json().items[0].createdByName).toBe(DEMO_USERS.alice.name);
 
-    // 状态更新为 done 时应同步追加 tasks.completed Outbox 事件
+    // 状态首次跃迁为 done 时追加 tasks.completed Outbox 事件
     const patchRes = await app.inject({
       method: 'PATCH',
       url: `/api/v1/tasks/${created.id}`,
-      headers: authHeaders,
+      headers: aliceHeaders,
       payload: { status: 'done' },
     });
     expect(patchRes.statusCode).toBe(200);
     expect(patchRes.json().status).toBe('done');
 
-    const eventsAfterDone = await dbHandle.db.select().from(outboxEventsTable);
-    expect(eventsAfterDone.map((e) => e.eventType)).toEqual(['tasks.created', 'tasks.completed']);
+    // 对已是 done 的任务重复提交 status: 'done' 或改标题：不应重复写 tasks.completed
+    const repeatDoneRes = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tasks/${created.id}`,
+      headers: aliceHeaders,
+      payload: { title: 'Ship Vite+ vertical slice (edited)', status: 'done' },
+    });
+    expect(repeatDoneRes.statusCode).toBe(200);
 
-    // 删除任务，重复删除应返回标准 404 错误信封
+    const eventsAfterDone = await dbHandle.db.select().from(outboxEventsTable);
+    expect(eventsAfterDone.map((e) => e.eventType)).toEqual([
+      'tasks.created',
+      'tasks.created',
+      'tasks.completed',
+    ]);
+
+    // 删除任务应写入 tasks.deleted Outbox 事件，重复删除返回标准 404 错误信封
     const delRes = await app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${created.id}`,
-      headers: authHeaders,
+      headers: aliceHeaders,
     });
     expect(delRes.statusCode).toBe(204);
+
+    const eventsAfterDelete = await dbHandle.db.select().from(outboxEventsTable);
+    expect(eventsAfterDelete.map((e) => e.eventType)).toEqual([
+      'tasks.created',
+      'tasks.created',
+      'tasks.completed',
+      'tasks.deleted',
+    ]);
 
     const missingRes = await app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${created.id}`,
-      headers: authHeaders,
+      headers: aliceHeaders,
     });
     expect(missingRes.statusCode).toBe(404);
     expect(missingRes.json()).toMatchObject({

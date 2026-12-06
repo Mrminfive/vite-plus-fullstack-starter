@@ -1,3 +1,4 @@
+import type { PgDb } from '@repo/db/client';
 import { pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const authSchema = pgSchema('auth');
@@ -26,16 +27,12 @@ export const DEMO_USERS = {
   },
 } as const;
 
-export const AUTH_BOOTSTRAP_SQL = `
-  CREATE SCHEMA IF NOT EXISTS auth;
-  CREATE TABLE IF NOT EXISTS auth.users (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    name text NOT NULL,
-    role text NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin')),
-    created_at timestamptz NOT NULL DEFAULT now()
-  );
-  INSERT INTO auth.users (id, name, role) VALUES
-    ('${DEMO_USERS.alice.id}', '${DEMO_USERS.alice.name}', '${DEMO_USERS.alice.role}'),
-    ('${DEMO_USERS.bob.id}', '${DEMO_USERS.bob.name}', '${DEMO_USERS.bob.role}')
-  ON CONFLICT (id) DO NOTHING;
-`;
+/**
+ * 幂等写入内置示例账号，仅在启用 Demo 认证的环境下执行。
+ */
+export async function seedDemoUsers(db: PgDb): Promise<void> {
+  await db
+    .insert(usersTable)
+    .values([DEMO_USERS.alice, DEMO_USERS.bob])
+    .onConflictDoNothing({ target: usersTable.id });
+}

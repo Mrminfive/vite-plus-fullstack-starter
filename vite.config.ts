@@ -21,6 +21,8 @@ export default defineConfig({
       '.vite-hooks/_/**',
       '.agents/skills/**',
       'skills-lock.json',
+      'e2e/playwright-report/**',
+      'e2e/test-results/**',
     ],
   },
 
@@ -34,6 +36,8 @@ export default defineConfig({
       '**/.agents/skills/**',
       '**/coverage/**',
       'packages/db/migrations/**',
+      'e2e/playwright-report/**',
+      'e2e/test-results/**',
     ],
     options: {
       typeAware: true,
@@ -56,11 +60,12 @@ export default defineConfig({
           'packages/env/src/server.ts',
           'tooling/scripts/**',
           'apps/website/tests/**',
+          'e2e/**',
         ],
         ...nodeLint,
       },
       {
-        files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts'],
+        files: ['**/*.test.ts', '**/*.test.tsx'],
         plugins: ['vitest'],
         rules: {
           'vitest/no-disabled-tests': 'error',
@@ -93,6 +98,10 @@ export default defineConfig({
       verify: {
         command: 'vp run -r test',
         dependsOn: ['check', '@repo/web#build', '@repo/website#build', '@repo/api#build'],
+        cache: false,
+      },
+      e2e: {
+        command: 'vp exec playwright test --config e2e/playwright.config.ts',
         cache: false,
       },
     },

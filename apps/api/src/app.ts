@@ -15,9 +15,14 @@ import { errorHandlerPlugin } from './plugins/error-handler';
 export interface BuildAppOptions {
   dbHandle: DatabaseHandle;
   logger?: boolean | { level: string };
+  demoAuthEnabled?: boolean;
+  secureCookies?: boolean;
 }
 
 export async function buildApp(opts: BuildAppOptions) {
+  const demoAuthEnabled = opts.demoAuthEnabled ?? true;
+  const secureCookies = opts.secureCookies ?? false;
+
   const app = Fastify({
     logger: opts.logger ?? { level: 'info' },
   });
@@ -38,16 +43,19 @@ export async function buildApp(opts: BuildAppOptions) {
   const authFacade = createAuthFacade(opts.dbHandle.db);
 
   await app.register(errorHandlerPlugin);
-  await app.register(authPlugin, { authFacade });
+  await app.register(authPlugin, { authFacade, demoAuthEnabled });
 
   await app.register(healthRoutes, {
     prefix: '/api/v1/health',
     databaseKind: opts.dbHandle.kind,
+    ping: () => opts.dbHandle.ping(),
   });
 
   await app.register(authFeaturePlugin, {
     prefix: '/api/v1/auth',
     db: opts.dbHandle.db,
+    demoAuthEnabled,
+    secureCookies,
   });
 
   await app.register(tasksFeaturePlugin, {

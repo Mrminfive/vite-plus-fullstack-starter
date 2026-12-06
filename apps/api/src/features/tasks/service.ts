@@ -57,20 +57,23 @@ export function createTasksService({ repo, authFacade }: TasksServiceDeps): Task
     },
 
     async create(input, actor) {
-      const { task, created } = await repo.create({
+      const result = await repo.create({
         ...input,
         createdByUserId: actor.id,
       });
-      const author =
-        task.createdByUserId === actor.id
-          ? actor
-          : await authFacade.getUserById(task.createdByUserId);
+      if (result.kind === 'conflict') {
+        throw new AppError({
+          statusCode: 409,
+          code: 'CONFLICT',
+          message: 'Idempotency key was already used with a different request payload',
+        });
+      }
       return {
         task: {
-          ...task,
-          createdByName: author?.name ?? 'Unknown user',
+          ...result.task,
+          createdByName: actor.name,
         },
-        created,
+        created: result.kind === 'created',
       };
     },
 

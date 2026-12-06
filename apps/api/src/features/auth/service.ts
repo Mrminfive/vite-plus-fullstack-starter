@@ -9,10 +9,16 @@ export interface AuthService {
   getUsersByIds(ids: readonly string[]): Promise<Map<string, UserSummary>>;
 }
 
-export function createAuthService(repo: AuthRepo): AuthService {
+export interface AuthServiceOptions {
+  demoAuthEnabled?: boolean;
+}
+
+export function createAuthService(repo: AuthRepo, opts: AuthServiceOptions = {}): AuthService {
+  const demoAuthEnabled = opts.demoAuthEnabled ?? true;
+
   return {
     async getSession(actor) {
-      const availableDemoUsers = await repo.listAll();
+      const availableDemoUsers = demoAuthEnabled ? await repo.listAll() : [];
       return {
         user: actor,
         availableDemoUsers,
@@ -20,6 +26,13 @@ export function createAuthService(repo: AuthRepo): AuthService {
     },
 
     async switchUser(userId) {
+      if (!demoAuthEnabled) {
+        throw new AppError({
+          statusCode: 403,
+          code: 'FORBIDDEN',
+          message: 'Demo authentication is disabled in this environment',
+        });
+      }
       const user = await repo.findById(userId);
       if (!user) {
         throw new AppError({

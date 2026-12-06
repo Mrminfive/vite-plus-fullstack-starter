@@ -21,6 +21,7 @@
 vite-plus-fullstack-starter/
 ├── AGENTS.md                        # 仓库级 Agent 规则（子包特有规则位于各自 AGENTS.md）
 ├── docs/                            # 仓库级设计文档（ARCHITECTURE.md、FEATURES.md）
+├── e2e/                             # 跨应用全栈浏览器集成测试（Playwright：playwright.config.ts、tests/*.spec.ts）
 ├── skills/                          # 对外暴露的公开 Skills（Git 追踪，软链至 .agents/skills/）
 ├── .agents/skills/                  # Agent Skill 统一发现目录（第三方默认忽略，项目开发白名单追踪）
 ├── skills-lock.json                 # 第三方 Skill 版本锁文件（npx skills 维护）
@@ -30,15 +31,15 @@ vite-plus-fullstack-starter/
 ├── docker-compose.yml               # 本地 PostgreSQL 17 容器配置
 ├── .vite-hooks/                     # Vite+ 原生 Git Hooks（pre-commit + commit-msg）
 ├── .vscode/                         # VS Code 推荐扩展与工作区配置（Vite+ / Tailwind / TS 7）
-├── tooling/                         # Vite+ Lint 边界围栏与工程脚本
+├── tooling/                         # Vite+ Lint 边界围栏（lint/）与工程脚本（scripts/）
 ├── packages/
-│   ├── contracts/                   # 跨端共享 Zod 契约（含 docs/）
-│   ├── db/                          # PostgreSQL / PGlite 连接与 Outbox 底座
-│   └── env/                         # 前后端环境变量强校验
+│   ├── contracts/                   # 跨端共享 Zod 契约（含 docs/ 与单测）
+│   ├── db/                          # PostgreSQL / PGlite 连接、Outbox 底座与权威 migrations/
+│   └── env/                         # 前后端环境变量强校验与生产安全默认值（含单测）
 └── apps/
-    ├── api/                         # Fastify 后端（含 AGENTS.md、docs/、src/features/*）
-    ├── web/                         # React 前端（含 AGENTS.md、docs/、src/{app,shared,features}/*）
-    └── website/                     # Astro + Starlight 官网与文档站（HTML 直出，含 AGENTS.md、docs/）
+    ├── api/                         # Fastify 后端（含 AGENTS.md、docs/、src/features/*、tests/integration/）
+    ├── web/                         # React 前端（含 AGENTS.md、docs/、src/{app,shared,features}/*、tests/integration/）
+    └── website/                     # Astro + Starlight 官网与文档站（HTML 直出，含 AGENTS.md、docs/、tests/）
 ```
 
 ## 快速开始
@@ -65,11 +66,16 @@ vp fmt                    # 格式化全仓代码
 vp fmt --check            # 检查代码格式
 vp check                  # 静态门禁：format + lint + 边界围栏 + TypeScript 类型检查
 vp check --fix            # 自动修复格式与可修复 Lint 问题
-vp -C apps/api test run       # 后端测试
-vp -C apps/web test run       # 前端测试
-vp -C apps/website test run   # 官网与文档站测试
+pnpm db:generate          # 根据各模块 Schema 生成权威 Drizzle 迁移脚本
+vp -C packages/contracts test run  # 契约包单元测试
+vp -C packages/env test run        # 环境变量校验单元测试
+vp -C apps/api test run            # 后端切片与跨模块集成测试
+vp -C apps/web test run            # 前端单测与跨模块集成测试
+vp -C apps/website test run        # 官网与文档站直出产物测试
 vp run -r build           # 全仓生产构建
-vp run verify             # 完整验收：check → build → 全部 test
+vp run verify             # 完整验收：check → build → 全仓单元与集成测试
+pnpm test:e2e:install     # 首次安装 Playwright Chromium 浏览器
+vp run e2e                # Playwright 全栈浏览器集成测试（自动拉起 PGlite 后端与前端代理）
 pnpm skills:list          # 查看当前项目生效的全部 Agent Skills
 pnpm skills:link          # 将对外 skills/ 软链接至 .agents/skills/
 pnpm skills:install       # 按 skills-lock.json 安装第三方 Skill 至 .agents/skills/

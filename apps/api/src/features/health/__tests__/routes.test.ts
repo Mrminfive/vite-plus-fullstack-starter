@@ -1,4 +1,4 @@
-import { createPgliteHandle } from '@repo/db/client';
+import { createPgliteHandle, type DatabaseHandle } from '@repo/db/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { buildApp } from '../../../app';
 
@@ -17,7 +17,7 @@ describe('GET /api/v1/health', () => {
     await dbHandle.close();
   });
 
-  it('returns ok status and active database engine', async () => {
+  it('returns ok status and active database engine after probing database connectivity', async () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/v1/health',
@@ -29,5 +29,30 @@ describe('GET /api/v1/health', () => {
       database: 'pglite',
       timestamp: expect.any(String),
     });
+  });
+
+  it('returns canonical 503 ApiError when database connectivity probe fails', async () => {
+    const brokenHandle: DatabaseHandle = {
+      ...dbHandle,
+      ping: async () => {
+        throw new Error('connection refused');
+      },
+    };
+    const unhealthyApp = await buildApp({ dbHandle: brokenHandle, logger: false });
+    await unhealthyApp.ready();
+
+    try {
+      const res = await unhealthyApp.inject({
+        method: 'GET',
+        url: '/api/v1/health',
+      });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toMatchObject({
+        code: 'SERVICE_UNAVAILABLE',
+        requestId: expect.any(String),
+      });
+    } finally {
+      await unhealthyApp.close();
+    }
   });
 });

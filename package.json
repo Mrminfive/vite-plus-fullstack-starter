@@ -16,11 +16,14 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "test:e2e": "vp run e2e",
+    "test:e2e:install": "vp exec playwright install chromium"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-angular": "^21.3.0",
+    "@playwright/test": "^1.65.2",
     "@tanstack/eslint-plugin-query": "^5.108.6",
     "@types/node": "^24.19.4",
     "drizzle-kit": "^0.31.11",

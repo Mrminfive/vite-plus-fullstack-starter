@@ -15,7 +15,9 @@ export function useCreateTaskMutation() {
   return useMutation({
     mutationFn: async (input: CreateTaskBody) => {
       const payload = CreateTaskBodySchema.parse(input);
-      const raw = await httpClient.post<unknown>('/api/v1/tasks', payload);
+      const raw = await httpClient.post<unknown>('/api/v1/tasks', payload, {
+        headers: payload.idempotencyKey ? { 'Idempotency-Key': payload.idempotencyKey } : undefined,
+      });
       return TaskSchema.parse(raw);
     },
     onSuccess: async () => {
