@@ -1,9 +1,22 @@
-# AGENTS.md（根工作区规则）
+# AGENTS.md
 
-## 按需读取子应用规范（防架构偏移）
+## 仓库目录结构
 
-- **改动 `apps/api/**` 时**，先读取 `apps/api/AGENTS.md`，遵循后端目录分层、PostgreSQL Schema 隔离与 Fastify 封装约束；仅改前端时不读取。
-- **改动 `apps/web/**` 时**，先读取 `apps/web/AGENTS.md`，遵循前端 `shared/` 公共层边界、Feature 目录形态与状态归属约束；仅改后端时不读取。
+```text
+.
+├── vite.config.ts                # Vite+ 唯一根配置（fmt / lint / staged / run）
+├── commitlint.config.mjs         # Angular Commit Message 校验配置
+├── drizzle.config.ts             # 聚合 outbox 与各后端 Feature 的 PG Schema
+├── .vite-hooks/                  # Vite+ 原生 Git Hooks（pre-commit + commit-msg）
+├── tooling/lint/                 # 分层 Oxlint 规则与自动跨 Feature 边界围栏
+├── packages/
+│   ├── contracts/                # 共享 Zod 契约与错误码（零内部工作区依赖）
+│   ├── db/                       # PostgreSQL / PGlite 连接与 Outbox 底座（严禁放业务表）
+│   └── env/                      # 服务端与客户端环境变量校验
+└── apps/
+    ├── api/                      # Fastify v5 + PostgreSQL 后端服务
+    └── web/                      # React 19 + React Router + Query + Zustand 前端应用
+```
 
 ## 全仓验证命令与工具链陷阱
 
