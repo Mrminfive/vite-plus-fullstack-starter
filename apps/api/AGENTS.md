@@ -6,6 +6,7 @@
 
 ```text
 apps/api/
+├── docs/                                # 后端详细文档（架构、各 Feature 接口与数据设计）
 ├── vite.config.ts                       # vp pack (tsdown) 与 Vitest(node) 配置；外部化 fastify/pino/pg/pglite
 └── src/
     ├── main.ts                          # 进程入口：解析 env、初始化 DB/Bootstrap、监听 0.0.0.0 与优雅停机（不写路由/业务）
@@ -35,6 +36,6 @@ apps/api/
 - **跨 Feature 读取数据时**，通过目标模块 `features/<other>/public.ts` 暴露的进程内 Facade 批量查询（参照 `authFacade.getUsersByIds` 防 N+1）；禁止跨 Feature 导入 `db/schema.ts` 或编写跨 Schema SQL `JOIN`。
 - **跨 Feature 触发异步副作用时**，在 `repo.ts` 的同一 `db.transaction` 内调用 `appendOutboxEvent(tx, ...)` 写入 `shared.outbox_events`，保证业务写与事件落库原子一致。
 - **实现可重试写接口时**，优先通过唯一 `idempotency_key` + `onConflictDoNothing` 实现原子幂等，重复提交不得重复产生 Outbox 事件。
-- **本地开发与生产打包时**，开发用 `vp -C apps/api run dev`（底层 `vpx --watch`），打包用 `vp -C apps/api pack`。
+- **本地开发、测试与打包时**，开发用 `vp -C apps/api run dev`（底层 `vpx --watch`），测试用 `vp -C apps/api test run`，构建用 `vp -C apps/api pack` 或 `vp run -r build`；禁止运行 `vp -C apps/api build`（Vite+ 内置 `vp build` 会将其当 HTML 应用构建并报错）。
 
 **完成条件：**后端改动完成后须通过 `vp check`、`vp -C apps/api test run` 与 `vp -C apps/api pack`。

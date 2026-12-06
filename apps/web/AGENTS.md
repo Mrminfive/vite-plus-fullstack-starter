@@ -6,6 +6,7 @@
 
 ```text
 apps/web/
+├── docs/                                # 前端详细文档（架构、UI/UX 设计规范、各 Feature 交互说明）
 ├── vite.config.ts                       # React 插件、/api 同源代理与 Vitest(jsdom) 配置
 └── src/
     ├── main.tsx                         # React 根挂载入口
