@@ -31,24 +31,28 @@ vite-plus-fullstack-starter/
 │   ├── db/                          # 纯 PostgreSQL / PGlite 连接与 Outbox 底座（不含业务表）
 │   └── env/                         # 前后端分离的环境变量强校验
 └── apps/
-    ├── api/src/
-    │   ├── plugins/                 # fp() 全局基础设施（auth、error-handler）
-    │   └── features/
-    │       ├── auth/                # 独占 pgSchema('auth')，经 public.ts 暴露 AuthFacade
-    │       ├── health/
-    │       └── tasks/               # 独占 pgSchema('tasks')，消费 AuthFacade + 写 Outbox
-    └── web/src/
-        ├── app/                     # 极薄装配壳（layout、router、providers，仅引 public.ts/state.ts）
-        ├── shared/                  # 应用级全局公共层（严格领域无关，禁止反向依赖 features/）
-        │   ├── api/http-client.ts   # 统一 HTTP 传输层与错误解析
-        │   ├── components/          # 全局无业务组件（empty-state.tsx、toast-viewport.tsx）
-        │   ├── utils/               # 全局纯工具函数（cn、format-date）
-        │   ├── stores/              # 全局基础设施 Zustand Store（toast）
-        │   └── session/reset.ts     # 全站会话原子清理注册表
-        └── features/
-            ├── auth/                # 经 public.ts 暴露 useCurrentUser、UserSwitcher、authQueries
-            ├── health/              # 经 public.ts 暴露 HealthBadge、healthQueries
-            └── tasks/               # 经 public.ts 暴露路由/页面，经 state.ts 暴露只读选中计数
+    ├── api/
+    │   ├── AGENTS.md                # 后端目录分层、PG 隔离与 Fastify 规范（防架构偏移）
+    │   └── src/
+    │       ├── plugins/             # fp() 全局基础设施（auth、error-handler）
+    │       └── features/
+    │           ├── auth/            # 独占 pgSchema('auth')，经 public.ts 暴露 AuthFacade
+    │           ├── health/
+    │           └── tasks/           # 独占 pgSchema('tasks')，消费 AuthFacade + 写 Outbox
+    └── web/
+        ├── AGENTS.md                # 前端目录分层、shared/ 边界与状态归属规范（防架构偏移）
+        └── src/
+            ├── app/                 # 极薄装配壳（layout、router、providers，仅引 public.ts/state.ts）
+            ├── shared/              # 应用级全局公共层（严格领域无关，禁止反向依赖 features/）
+            │   ├── api/http-client.ts   # 统一 HTTP 传输层与错误解析
+            │   ├── components/          # 全局无业务组件（empty-state.tsx、toast-viewport.tsx）
+            │   ├── utils/               # 全局纯工具函数（cn、format-date）
+            │   ├── stores/              # 全局基础设施 Zustand Store（toast）
+            │   └── session/reset.ts     # 全站会话原子清理注册表
+            └── features/
+                ├── auth/            # 经 public.ts 暴露 useCurrentUser、UserSwitcher、authQueries
+                ├── health/          # 经 public.ts 暴露 HealthBadge、healthQueries
+                └── tasks/           # 经 public.ts 暴露路由/页面，经 state.ts 暴露只读选中计数
 ```
 
 ---
