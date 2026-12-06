@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * 将项目自有 skills/<name> 目录以相对软链接方式同步到 .agents/skills/<name>，
- * 保持外部通过 npx skills 安装的目录不受影响，并清理已删除自有 Skill 残留的失效软链接。
+ * 将对外暴露的 skills/<name> 目录以相对软链接方式同步到 .agents/skills/<name>：
+ * - 不影响 .agents/skills/ 下的第三方 Skill（.gitignore 忽略）与项目开发 Skill（Git 白名单追踪）
+ * - 自动清理已删除对外 Skill 残留的失效软链接
  */
 const rootDir = path.resolve(import.meta.dirname, '../..');
 const ownSkillsDir = path.join(rootDir, 'skills');

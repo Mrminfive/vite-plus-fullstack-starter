@@ -21,9 +21,9 @@
 vite-plus-fullstack-starter/
 ├── AGENTS.md                        # 仓库级 Agent 规则（子包特有规则位于各自 AGENTS.md）
 ├── docs/                            # 仓库级设计文档（ARCHITECTURE.md、FEATURES.md）
-├── skills/                          # 项目自有 Agent Skills（软链接至 .agents/skills/）
-├── .agents/skills/                  # Agent Skill 统一发现目录（外部 Skill + 自有 Skill 软链接）
-├── skills-lock.json                 # 外部 Skill 版本锁文件（npx skills 维护）
+├── skills/                          # 对外暴露的公开 Skills（Git 追踪，软链至 .agents/skills/）
+├── .agents/skills/                  # Agent Skill 统一发现目录（第三方默认忽略，项目开发白名单追踪）
+├── skills-lock.json                 # 第三方 Skill 版本锁文件（npx skills 维护）
 ├── vite.config.ts                   # Vite+ 唯一根配置（fmt / lint / staged / run）
 ├── commitlint.config.mjs            # Angular Commit Message 校验（含必填正文）
 ├── drizzle.config.ts                # 数据库 Schema 聚合配置
@@ -44,8 +44,11 @@ vite-plus-fullstack-starter/
 ## 快速开始
 
 ```bash
-# 1. 安装依赖（prepare 自动激活 Vite+ Git Hooks 并同步项目自有 Skill 软链接）
+# 1. 安装依赖（prepare 自动激活 Vite+ Git Hooks 并同步对外 Skill 软链接）
 vp install
+
+# 1b. （可选）按 skills-lock.json 恢复第三方 Agent Skills 到 .agents/skills/
+pnpm skills:install
 
 # 2. （可选）启动本地 Docker PostgreSQL
 #    未配置 DATABASE_URL 时，apps/api 自动回退嵌入式 PGlite（PostgreSQL WASM）运行
@@ -68,15 +71,17 @@ vp -C apps/website test run   # 官网与文档站测试
 vp run -r build           # 全仓生产构建
 vp run verify             # 完整验收：check → build → 全部 test
 pnpm skills:list          # 查看当前项目生效的全部 Agent Skills
-pnpm skills:link          # 同步 skills/ 下自有 Skill 软链接至 .agents/skills/
-npx skills add <repo>     # 安装外部 Skill 至 .agents/skills/ 并更新 skills-lock.json
+pnpm skills:link          # 将对外 skills/ 软链接至 .agents/skills/
+pnpm skills:install       # 按 skills-lock.json 安装第三方 Skill 至 .agents/skills/
+npx skills add <repo>     # 新增第三方 Skill 至 .agents/skills/ 并更新 skills-lock.json
 ```
 
-## 组件与 Skill 维护
+## 组件与三类 Agent Skills 维护
 
 - **新增 shadcn/ui 组件**：在 `apps/web` 执行 `npx shadcn@latest add <component>`，组件按 `apps/web/components.json` 写入 `apps/web/src/shared/components/ui/`。
-- **项目自有 Skill**：维护在 `skills/<name>/SKILL.md`（内置示例 `skills/add-vertical-feature`），执行 `pnpm skills:link` 建立相对软链接至 `.agents/skills/<name>`。
-- **外部 Skill**：通过 `npx skills add <owner/repo> -s <skill>` 安装至 `.agents/skills/` 并写入 `skills-lock.json`（内置官方 `shadcn` Skill），新克隆仓库可执行 `pnpm skills:install` 按锁文件恢复。
+- **第三方 Skill**（`.agents/skills/`，默认 `.gitignore` 忽略）：通过 `npx skills add <owner/repo> -s <skill>` 安装并记录在 `skills-lock.json`（如官方 `shadcn`），克隆仓库后运行 `pnpm skills:install` 恢复。
+- **项目开发 Skill**（`.agents/skills/`，Git 追踪）：仅服务本仓库内部研发（如 `.agents/skills/add-vertical-feature`），需在 `.gitignore` 中以 `!.agents/skills/<name>/` 显式放行追踪。
+- **对外暴露 Skill**（`skills/`，Git 追踪 + 软链至 `.agents/skills/`）：面向外部用户发布的 Skill（如 `skills/tasks-api-integration`），供外部通过 `npx skills add <本仓库>` 发现安装；本地通过 `pnpm skills:link`（或 `vp install` 的 `prepare`）自动软链接到 `.agents/skills/`。
 
 ## Git Commit Hook
 

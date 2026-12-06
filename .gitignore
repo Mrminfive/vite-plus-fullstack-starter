@@ -8,3 +8,8 @@ coverage/
 .pglite/
 *.tsbuildinfo
 .DS_Store
+
+# Agent Skills：默认忽略第三方 Skill 与对外 Skill 的本地软链接
+# 项目内部开发 Skill 放在 .agents/skills/ 下，并在此通过白名单显式纳入 Git 追踪
+.agents/skills/*
+!.agents/skills/add-vertical-feature/
