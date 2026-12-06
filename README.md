@@ -8,12 +8,12 @@
 
 ---
 
-## 文档导航（按包分层，单一权威来源）
+## 文档导航（参考 Mayoi 分层风格，按包拆分、单一权威来源）
 
-- **全仓总览**：[docs/product-design.md](./docs/product-design.md)（系统产品设计）、[docs/architecture-design.md](./docs/architecture-design.md)（系统架构设计与技术取舍）
-- **跨端契约**：[packages/contracts/docs/architecture-design.md](./packages/contracts/docs/architecture-design.md)
-- **后端设计文档**：[apps/api/docs/architecture-design.md](./apps/api/docs/architecture-design.md)（后端架构设计）、[apps/api/docs/product/tasks.md](./apps/api/docs/product/tasks.md)（Tasks 领域产品设计）
-- **前端设计文档**：[apps/web/docs/architecture-design.md](./apps/web/docs/architecture-design.md)（前端架构设计）、[apps/web/docs/ui-ux-design.md](./apps/web/docs/ui-ux-design.md)（UI/UX 设计规范）、[apps/web/docs/product/tasks.md](./apps/web/docs/product/tasks.md)（Tasks 产品交互设计）
+- **全仓总览**：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)（系统架构设计）、[docs/FEATURES.md](./docs/FEATURES.md)（全仓功能地图与索引）
+- **跨端契约**：[packages/contracts/docs/ARCHITECTURE.md](./packages/contracts/docs/ARCHITECTURE.md)
+- **后端设计文档**：[apps/api/docs/ARCHITECTURE.md](./apps/api/docs/ARCHITECTURE.md)、[apps/api/docs/features/auth.md](./apps/api/docs/features/auth.md)、[apps/api/docs/features/tasks.md](./apps/api/docs/features/tasks.md)
+- **前端设计文档**：[apps/web/docs/ARCHITECTURE.md](./apps/web/docs/ARCHITECTURE.md)、[apps/web/docs/DESIGN.md](./apps/web/docs/DESIGN.md)（交互与视觉体验设计）、[apps/web/docs/features/auth.md](./apps/web/docs/features/auth.md)、[apps/web/docs/features/tasks.md](./apps/web/docs/features/tasks.md)
 
 ---
 
@@ -22,7 +22,7 @@
 ```text
 vite-plus-fullstack-starter/
 ├── AGENTS.md                        # 仓库级全局规则（子包特有规则位于各自 AGENTS.md）
-├── docs/                            # 仓库级设计文档（产品总览、系统架构设计）
+├── docs/                            # 仓库级设计文档（ARCHITECTURE.md、FEATURES.md）
 ├── vite.config.ts                   # Vite+ 唯一根配置（fmt / lint / staged / run）
 ├── commitlint.config.mjs            # Angular Commit Message 校验（含必填正文）
 ├── drizzle.config.ts                # 数据库 Schema 聚合配置

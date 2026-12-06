@@ -4,7 +4,7 @@
 
 ```text
 .
-├── docs/                         # 仓库级设计文档（系统产品设计、系统架构设计，不重复子包细节）
+├── docs/                         # 仓库级总览文档（ARCHITECTURE.md、FEATURES.md，不重复子包细节）
 ├── vite.config.ts                # Vite+ 唯一根配置（fmt / lint / staged / run）
 ├── commitlint.config.mjs         # Angular Commit Message 校验配置（含正文强制校验）
 ├── drizzle.config.ts             # 聚合数据库基础设施与各后端 Feature Schema

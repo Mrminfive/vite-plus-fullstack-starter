@@ -6,7 +6,7 @@
 
 ```text
 apps/web/
-├── docs/                                # 前端设计文档（架构设计、UI/UX 设计、各 Feature 产品交互设计）
+├── docs/                                # 前端设计文档（ARCHITECTURE.md、DESIGN.md、features/*.md）
 ├── vite.config.ts                       # React 插件、/api 同源代理与 Vitest(jsdom) 配置
 └── src/
     ├── main.tsx                         # React 根挂载入口

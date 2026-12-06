@@ -6,7 +6,7 @@
 
 ```text
 apps/api/
-├── docs/                                # 后端设计文档（架构设计、各 Feature 产品与领域设计）
+├── docs/                                # 后端设计文档（ARCHITECTURE.md、features/*.md）
 ├── vite.config.ts                       # vp pack (tsdown) 与 Vitest(node) 配置；外部化 fastify/pino/pg/pglite
 └── src/
     ├── main.ts                          # 进程入口：解析 env、初始化 DB/Bootstrap、监听 0.0.0.0 与优雅停机（不写路由/业务）
