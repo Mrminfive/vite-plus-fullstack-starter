@@ -14,8 +14,8 @@ export interface AuthFacade {
 }
 
 /**
- * Intra-process facade exposed to other backend features and auth middleware.
- * Other features MUST call this facade instead of importing auth/db/schema.ts.
+ * 面向其他后端 Feature 与认证中间件暴露的进程内 Facade。
+ * 其他模块必须通过此接口访问用户数据，禁止直接导入 auth/db/schema.ts。
  */
 export function createAuthFacade(db: PgDb): AuthFacade {
   const service = createAuthService(createAuthRepo(db));

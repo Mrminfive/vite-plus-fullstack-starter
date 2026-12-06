@@ -22,5 +22,6 @@
 - **新增或修改前端路由时**，路由定义放在 `apps/web/src/features/<name>/routes.tsx` 并通过 `public.ts` 导出，由 `apps/web/src/app/router.tsx` 装配；禁止新建全局横向 `src/routes/` 目录。
 - **新增或修改后端数据库表时**，每个 Feature 在 `apps/api/src/features/<name>/db/schema.ts` 使用独立 PostgreSQL Schema（`pgSchema('<feature>')`），`packages/db` 仅保留连接与 Outbox 基础设施。禁止跨 Feature 直接导入对方表定义或建跨 Schema 外键/JOIN。
 - **注册 Fastify 插件时**，`apps/api/src/plugins/` 下的基础设施插件必须用 `fastify-plugin`（`fp`）包裹；`apps/api/src/features/*/routes.ts` 下的业务路由禁止使用 `fp`，保持封装隔离。
+- **命名与注释规范**：所有源码文件名统一使用 `kebab-case`（由 `unicorn/filename-case` 强制校验）；代码注释统一使用中文；禁用已弃用 API（由 `typescript/no-deprecated` 强制校验）。
 
 **完成条件：**改动收口前须实际运行 `vp run verify` 并全部通过；跨模块边界或状态归属存在冲突时，以 `tooling/lint/boundaries.ts` 与本文件为准。

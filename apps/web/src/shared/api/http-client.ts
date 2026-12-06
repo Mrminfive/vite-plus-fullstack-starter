@@ -38,12 +38,15 @@ async function request<T>(
     signal?: AbortSignal;
   },
 ): Promise<T> {
-  const response = await fetch(buildUrl(path, options?.params), {
+  const init: RequestInit = {
     method,
-    headers: options?.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-    body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
     signal: options?.signal,
-  });
+  };
+  if (method !== 'GET' && options?.body !== undefined) {
+    init.headers = { 'Content-Type': 'application/json' };
+    init.body = JSON.stringify(options.body);
+  }
+  const response = await fetch(buildUrl(path, options?.params), init);
 
   if (!response.ok) {
     let parsedError: ApiError | undefined;
@@ -54,7 +57,7 @@ async function request<T>(
         parsedError = result.data;
       }
     } catch {
-      // Non-JSON error body; fall back to HTTP status text
+      // 非 JSON 错误体时回退到 HTTP 状态描述
     }
     throw new HttpClientError(
       response.status,

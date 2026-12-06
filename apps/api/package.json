@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "vpx --watch src/main.ts",
     "build": "vp pack",
     "start": "node dist/main.mjs",
     "test": "vp test run"
@@ -24,7 +24,6 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
-    "tsx": "^4.23.15",
     "vite-plus": "^1.9.0"
   }
 }

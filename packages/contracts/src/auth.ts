@@ -4,7 +4,7 @@ export const UserRoleSchema = z.enum(['member', 'admin']);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
 export const UserSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1).max(80),
   role: UserRoleSchema,
 });
@@ -17,6 +17,6 @@ export const AuthSessionResponseSchema = z.object({
 export type AuthSessionResponse = z.infer<typeof AuthSessionResponseSchema>;
 
 export const SwitchUserBodySchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 });
 export type SwitchUserBody = z.infer<typeof SwitchUserBodySchema>;

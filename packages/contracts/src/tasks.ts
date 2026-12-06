@@ -4,10 +4,10 @@ export const TaskStatusSchema = z.enum(['todo', 'in_progress', 'done']);
 export type TaskStatus = z.infer<typeof TaskStatusSchema>;
 
 export const TaskSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   title: z.string().min(1).max(120),
   status: TaskStatusSchema,
-  createdByUserId: z.string().uuid(),
+  createdByUserId: z.uuid(),
   createdByName: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -21,7 +21,7 @@ export const TaskListSearchSchema = z.object({
 export type TaskListSearch = z.infer<typeof TaskListSearchSchema>;
 
 export const TaskIdParamsSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
 });
 export type TaskIdParams = z.infer<typeof TaskIdParamsSchema>;
 

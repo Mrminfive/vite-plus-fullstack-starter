@@ -17,7 +17,7 @@ describe('shared global toast Zustand store', () => {
       result.current.actions.push({ tone: 'info', message: 'Fourth' });
     });
 
-    // Queue caps at latest 3 toasts
+    // 通知队列最多保留最新的 3 条记录
     expect(result.current.items.map((t) => t.message)).toEqual(['Second', 'Third', 'Fourth']);
 
     const targetId = result.current.items[0]!.id;

@@ -9,7 +9,7 @@ export default defineConfig({
     clean: true,
     dts: false,
     deps: {
-      // Bundle workspace source packages into dist while keeping native/worker runtime deps external
+      // 将内部工作区源码包内联打进 dist，原生与 Worker 运行时依赖保持外部化
       alwaysBundle: [/^@repo\//],
       neverBundle: [
         'fastify',

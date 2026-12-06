@@ -4,8 +4,8 @@ import type { PgDb } from './client';
 export const sharedInfraSchema = pgSchema('shared');
 
 /**
- * Transactional Outbox table for decoupled cross-feature async events.
- * Features write domain events here inside the same PG transaction as their own tables.
+ * 事务型 Outbox 表，用于跨 Feature 异步事件解耦。
+ * 各 Feature 在写入业务表的同一 PostgreSQL 事务中向此表追加领域事件。
  */
 export const outboxEventsTable = sharedInfraSchema.table('outbox_events', {
   id: uuid('id').defaultRandom().primaryKey(),

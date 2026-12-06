@@ -1,7 +1,7 @@
 import type { TaskListSearch, TaskStatus } from '@repo/contracts/tasks';
 import { useQuery } from '@tanstack/react-query';
-import type { FormEvent } from 'react';
-import { EmptyState } from '../../../shared/components/EmptyState';
+import type { SubmitEvent } from 'react';
+import { EmptyState } from '../../../shared/components/empty-state';
 import { useToastActions } from '../../../shared/stores/toast';
 import { formatShortDateTime } from '../../../shared/utils/format-date';
 import { useCurrentUser } from '../../auth/public';
@@ -36,7 +36,7 @@ export function TasksPage({ filters, onFiltersChange }: TasksPageProps) {
   const { setDraftTitle, toggleSelected, clearSelected } = useTasksUiActions();
   const { push: pushToast } = useToastActions();
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = draftTitle.trim();
     if (!trimmed) {

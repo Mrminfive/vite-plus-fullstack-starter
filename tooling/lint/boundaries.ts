@@ -86,14 +86,14 @@ function crossFeaturePatterns(
 }
 
 /**
- * Builds deterministic Rust-native Oxlint import boundary overrides for:
- * 1. Cross-package layer isolation (web vs api vs contracts)
- * 2. Automatic cross-feature isolation by scanning apps/api & apps/web features/*
- * 3. Intra-feature layer boundaries (routes, services, stores, components, api queries)
+ * 构建基于 Rust 原生 Oxlint 的确定性导入边界围栏：
+ * 1. 跨包层级隔离（web / api / contracts）
+ * 2. 动态扫描 apps/api 与 apps/web 下的 features/* 自动生成跨 Feature 隔离规则
+ * 3. Feature 内部各层约束（routes、service、store、components、api）
  */
 export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
   const overrides: OxlintOverride[] = [
-    // Contracts must remain dependency-free from other workspace packages
+    // contracts 为最底层共享契约，禁止依赖其他工作区内部包
     {
       files: ['packages/contracts/**'],
       rules: {
@@ -108,7 +108,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
-    // Base web & api cross-layer rules
+    // 前后端基础跨层禁令
     {
       files: ['apps/web/src/**'],
       rules: {
@@ -125,7 +125,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
-    // Shared layer must stay strictly domain-free (cannot depend upward on features/ or app/)
+    // shared 全局公共层必须严格领域无关，禁止反向依赖 features/ 或 app/
     {
       files: ['apps/web/src/shared/**'],
       rules: {
@@ -141,7 +141,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
-    // Global Zustand stores under shared/stores/** must still stay pure client UI state
+    // shared/stores/** 下的全局 Zustand Store 同样只能存放纯客户端 UI 状态
     {
       files: ['apps/web/src/shared/stores/**'],
       rules: {
@@ -168,7 +168,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
-    // App composition shell: app/** may only import features/*/public.ts or state.ts
+    // 应用装配壳：app/** 仅允许导入各 Feature 的 public.ts 或 state.ts
     {
       files: ['apps/web/src/app/**'],
       rules: {
@@ -193,7 +193,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
     },
   ];
 
-  // Backend feature isolation + intra-feature layers (routes / service)
+  // 后端 Feature 隔离与内部层级约束（routes / service）
   const apiFeatures = listFeatures(path.join(rootDir, 'apps/api/src/features'));
   for (const feature of apiFeatures) {
     const crossPatterns = crossFeaturePatterns(feature, apiFeatures, ['public'], 'Backend');
@@ -239,7 +239,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
     );
   }
 
-  // Frontend feature isolation + intra-feature layers (store / components / api)
+  // 前端 Feature 隔离与内部层级约束（store / components / api）
   const webFeatures = listFeatures(path.join(rootDir, 'apps/web/src/features'));
   for (const feature of webFeatures) {
     const crossPatterns = crossFeaturePatterns(

@@ -14,7 +14,7 @@ export interface DatabaseHandle {
 }
 
 /**
- * Connects to an external PostgreSQL server (Docker / managed cloud PG).
+ * 连接外部 PostgreSQL 实例（Docker 或云托管数据库）。
  */
 export function createPostgresHandle(connectionString: string): DatabaseHandle {
   const pool = new Pool({ connectionString });
@@ -33,7 +33,7 @@ export function createPostgresHandle(connectionString: string): DatabaseHandle {
 }
 
 /**
- * Starts an embedded PostgreSQL (PGlite WASM) instance for zero-Docker tests and local dev.
+ * 启动嵌入式 PostgreSQL（PGlite WASM），用于零 Docker 依赖的本地开发与测试。
  */
 export async function createPgliteHandle(dataDir?: string): Promise<DatabaseHandle> {
   const client = dataDir ? new PGlite(dataDir) : new PGlite();

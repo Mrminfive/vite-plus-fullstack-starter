@@ -8,7 +8,7 @@ export const tasksTable = tasksSchema.table('items', {
   status: text('status', { enum: ['todo', 'in_progress', 'done'] })
     .notNull()
     .default('todo'),
-  // Cross-feature owner reference: store UUID only, NEVER add a cross-schema FK to auth.users
+  // 跨 Feature 归属引用：仅保存用户 UUID，严禁建跨 Schema 外键指向 auth.users
   createdByUserId: uuid('created_by_user_id').notNull(),
   idempotencyKey: text('idempotency_key').unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

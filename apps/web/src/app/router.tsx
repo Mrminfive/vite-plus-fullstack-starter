@@ -5,7 +5,7 @@ import { createTasksRoutes } from '../features/tasks/public';
 import { HomePage, RootLayout } from './layout';
 
 /**
- * Thin application router composition: each feature owns its routes under features/<name>/routes.tsx.
+ * 极薄应用路由装配壳：各 Feature 在 features/<name>/routes.tsx 中自行维护路由定义。
  */
 export function createAppRouter(queryClient: QueryClient) {
   return createBrowserRouter([
@@ -17,7 +17,7 @@ export function createAppRouter(queryClient: QueryClient) {
         {
           index: true,
           loader: async () => {
-            await queryClient.ensureQueryData(healthQueries.status());
+            await queryClient.query({ ...healthQueries.status(), staleTime: 'static' });
             return null;
           },
           Component: HomePage,

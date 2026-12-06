@@ -41,7 +41,7 @@ vite-plus-fullstack-starter/
         ├── app/                     # 极薄装配壳（layout、router、providers，仅引 public.ts/state.ts）
         ├── shared/                  # 应用级全局公共层（严格领域无关，禁止反向依赖 features/）
         │   ├── api/http-client.ts   # 统一 HTTP 传输层与错误解析
-        │   ├── components/          # 全局无业务组件（EmptyState、ToastViewport）
+        │   ├── components/          # 全局无业务组件（empty-state.tsx、toast-viewport.tsx）
         │   ├── utils/               # 全局纯工具函数（cn、format-date）
         │   ├── stores/              # 全局基础设施 Zustand Store（toast）
         │   └── session/reset.ts     # 全站会话原子清理注册表
@@ -68,7 +68,7 @@ vite-plus-fullstack-starter/
 ### 2. Feature 隔离后如何安全对外暴露能力？
 
 - **前端（双入口防循环依赖）**：
-  - `features/<name>/public.ts`：对外暴露稳定的组件、查询选项、公开 Hook 与路由工厂（如 `tasks/components/TasksPage.tsx` 导入 `../../auth/public` 的 `useCurrentUser`）；
+  - `features/<name>/public.ts`：对外暴露稳定的组件、查询选项、公开 Hook 与路由工厂（如 `tasks/components/tasks-page.tsx` 导入 `../../auth/public` 的 `useCurrentUser`）；
   - `features/<name>/state.ts`：仅暴露只读原子 selector Hook（如 `app/layout.tsx` 导入 `../features/tasks/state` 的 `useSelectedTaskCount`），将状态读取与 UI 组件拆开，避免 Barrel 循环依赖。
 - **后端（Facade + 事务型 Outbox）**：
   - **同步只读**：通过 `features/<name>/public.ts` 暴露进程内 Facade（如 `authFacade.getUsersByIds` 批量查询，不跨 Schema `JOIN`、不产生 N+1）；

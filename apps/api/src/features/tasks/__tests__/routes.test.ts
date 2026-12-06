@@ -59,7 +59,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(created.createdByUserId).toBe(DEMO_USERS.alice.id);
     expect(created.createdByName).toBe(DEMO_USERS.alice.name);
 
-    // Duplicate idempotencyKey returns existing row (200) and does NOT emit a second outbox event
+    // 重复 idempotencyKey 返回已有记录（200），且不会重复写入 Outbox 事件
     const retryRes = await app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
@@ -77,7 +77,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(eventsAfterCreate).toHaveLength(1);
     expect(eventsAfterCreate[0]?.eventType).toBe('tasks.created');
 
-    // Filter by query text & verify cross-feature batch enrichment
+    // 按关键字筛选并校验跨 Feature 批量补全作者信息
     const listRes = await app.inject({
       method: 'GET',
       url: '/api/v1/tasks?status=todo&q=Vite%2B',
@@ -86,7 +86,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(listRes.json().total).toBe(1);
     expect(listRes.json().items[0].createdByName).toBe(DEMO_USERS.alice.name);
 
-    // Updating status to done appends tasks.completed outbox event
+    // 状态更新为 done 时应同步追加 tasks.completed Outbox 事件
     const patchRes = await app.inject({
       method: 'PATCH',
       url: `/api/v1/tasks/${created.id}`,
@@ -99,7 +99,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     const eventsAfterDone = await dbHandle.db.select().from(outboxEventsTable);
     expect(eventsAfterDone.map((e) => e.eventType)).toEqual(['tasks.created', 'tasks.completed']);
 
-    // Delete & repeat delete yields 404
+    // 删除任务，重复删除应返回标准 404 错误信封
     const delRes = await app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${created.id}`,

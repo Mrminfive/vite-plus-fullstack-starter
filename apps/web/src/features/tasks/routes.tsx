@@ -2,7 +2,7 @@ import { TaskListSearchSchema, type TaskListSearch } from '@repo/contracts/tasks
 import type { QueryClient } from '@tanstack/react-query';
 import { type RouteObject, useSearchParams } from 'react-router';
 import { tasksQueries } from './api/queries';
-import { TasksPage } from './components/TasksPage';
+import { TasksPage } from './components/tasks-page';
 
 function parseTaskSearch(searchParams: URLSearchParams): TaskListSearch {
   return TaskListSearchSchema.parse({
@@ -33,7 +33,7 @@ function TasksRouteView() {
 }
 
 /**
- * Feature-owned React Router definitions (no global horizontal routes/ directory).
+ * 由 Feature 自身维护的 React Router 路由定义（不设全局横向 routes/ 目录）。
  */
 export function createTasksRoutes(queryClient: QueryClient): RouteObject[] {
   return [
@@ -42,7 +42,7 @@ export function createTasksRoutes(queryClient: QueryClient): RouteObject[] {
       loader: async ({ request }) => {
         const url = new URL(request.url);
         const filters = parseTaskSearch(url.searchParams);
-        await queryClient.ensureQueryData(tasksQueries.list(filters));
+        await queryClient.query({ ...tasksQueries.list(filters), staleTime: 'static' });
         return null;
       },
       Component: TasksRouteView,

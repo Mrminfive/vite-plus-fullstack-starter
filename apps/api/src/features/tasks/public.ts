@@ -13,7 +13,7 @@ export interface TasksFeatureOptions {
 }
 
 /**
- * Encapsulated Fastify feature plugin (intentionally NOT wrapped with fastify-plugin).
+ * 保持封装隔离的 Fastify Feature 插件（故意不使用 fastify-plugin 包裹）。
  */
 export const tasksFeaturePlugin: FastifyPluginAsync<TasksFeatureOptions> = async (app, opts) => {
   const service = createTasksService({
@@ -24,7 +24,7 @@ export const tasksFeaturePlugin: FastifyPluginAsync<TasksFeatureOptions> = async
 };
 
 /**
- * Intra-process facade for other backend features (never import db/schema.ts across features).
+ * 供其他后端 Feature 进程内调用的 Facade（禁止跨 Feature 导入 db/schema.ts）。
  */
 export function createTasksFacade(db: PgDb, authFacade: AuthFacade) {
   const service = createTasksService({

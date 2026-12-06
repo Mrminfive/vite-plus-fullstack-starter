@@ -14,9 +14,9 @@ export function useSwitchUserMutation() {
       return UserSummarySchema.parse(raw);
     },
     onSuccess: async () => {
-      // Atomic cleanup across TanStack Query cache & ALL feature Zustand stores on account switch
+      // 切换账号时原子清空 TanStack Query 缓存与全部 Feature 的 Zustand Store
       await resetSessionState(queryClient);
-      await queryClient.fetchQuery(authQueries.session());
+      await queryClient.query(authQueries.session());
     },
   });
 }
@@ -30,7 +30,7 @@ export function useLogoutMutation() {
     },
     onSuccess: async () => {
       await resetSessionState(queryClient);
-      await queryClient.fetchQuery(authQueries.session());
+      await queryClient.query(authQueries.session());
     },
   });
 }

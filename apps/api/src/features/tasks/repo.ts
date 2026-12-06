@@ -66,7 +66,7 @@ export function createTasksRepo(db: PgDb): TasksRepo {
     },
 
     async create(input) {
-      // Atomic PostgreSQL transaction: write task + append domain event into shared.outbox_events
+      // 在同一 PostgreSQL 事务中原子写入任务并追加领域事件到 shared.outbox_events
       return db.transaction(async (tx) => {
         const txDb = tx as unknown as PgDb;
         const inserted = await txDb

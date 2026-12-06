@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { ToastViewport } from '../../../shared/components/ToastViewport';
+import { ToastViewport } from '../../../shared/components/toast-viewport';
 import { createTasksRoutes } from '../routes';
 
 const DEMO_ALICE = {
@@ -87,7 +87,7 @@ describe('Tasks vertical slice (cross-feature auth + shared toast/utils + React 
     expect(screen.getByRole('status')).toHaveTextContent('Created "Verify cross-feature slice"');
     expect(input).toHaveValue('');
 
-    // URL search params filter driven by React Router (not Zustand)
+    // URL 筛选参数由 React Router 管理（不存入 Zustand）
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'done');
     await waitFor(() => {
       expect(router.state.location.search).toBe('?status=done');
@@ -97,7 +97,7 @@ describe('Tasks vertical slice (cross-feature auth + shared toast/utils + React 
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'todo');
     expect(await screen.findByText('Verify cross-feature slice')).toBeInTheDocument();
 
-    // Cross-component client UI selection handled by Zustand
+    // 跨组件客户端勾选状态由 Zustand 管理
     await user.click(screen.getByRole('checkbox'));
     expect(screen.getByRole('button', { name: /Clear selection \(1\)/i })).toBeInTheDocument();
   });

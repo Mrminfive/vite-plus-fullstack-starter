@@ -18,7 +18,7 @@ export default defineConfig({
   },
 
   lint: {
-    plugins: ['typescript'],
+    plugins: ['typescript', 'unicorn'],
     ignorePatterns: [
       '**/dist/**',
       '**/.vite/**',
@@ -32,6 +32,8 @@ export default defineConfig({
     },
     rules: {
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      'typescript/no-deprecated': 'error',
+      'unicorn/filename-case': ['error', { case: 'kebabCase' }],
     },
     overrides: [
       {

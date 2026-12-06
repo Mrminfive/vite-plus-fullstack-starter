@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { UserSwitcher } from '../features/auth/public';
 import { HealthBadge } from '../features/health/public';
 import { useSelectedTaskCount } from '../features/tasks/state';
-import { ToastViewport } from '../shared/components/ToastViewport';
+import { ToastViewport } from '../shared/components/toast-viewport';
 
 export function RootLayout() {
   const selectedTaskCount = useSelectedTaskCount();

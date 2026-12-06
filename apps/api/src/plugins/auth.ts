@@ -14,7 +14,7 @@ declare module 'fastify' {
   }
 }
 
-const UuidSchema = z.string().uuid();
+const UuidSchema = z.uuid();
 
 function readCookie(cookieHeader: string | undefined, name: string): string | undefined {
   if (!cookieHeader) {
@@ -34,7 +34,7 @@ export interface AuthPluginOptions {
 }
 
 /**
- * Infrastructure auth plugin (MUST use fp so request.actor & app.requireAuth propagate to feature routes).
+ * 全局认证基础设施插件（必须使用 fastify-plugin 包裹，确保 request.actor 与 app.requireAuth 向上透传给业务路由）。
  */
 export const authPlugin = fp<AuthPluginOptions>(async (app, opts) => {
   app.decorateRequest('actor', null);

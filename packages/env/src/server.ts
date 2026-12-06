@@ -3,7 +3,7 @@ import { z } from 'zod';
 const ServerEnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   HOST: z.string().default('0.0.0.0'),
-  DATABASE_URL: z.string().url().optional(),
+  DATABASE_URL: z.url().optional(),
   PGLITE_DATA_DIR: z.string().optional(),
 });
 

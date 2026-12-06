@@ -27,7 +27,7 @@ const initialState: ToastState = {
 let seq = 0;
 
 /**
- * Global client UI infrastructure store (domain-free; registered with session reset).
+ * 全局客户端 UI 基础设施 Store（领域无关，已注册至全站会话重置器）。
  */
 const useToastStore = create<ToastStore>()((set) => ({
   ...initialState,

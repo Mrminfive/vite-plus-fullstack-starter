@@ -34,7 +34,7 @@ export function createTasksService({ repo, authFacade }: TasksServiceDeps): Task
   return {
     async list(filters) {
       const stored = await repo.list(filters);
-      // Batch cross-feature lookup via authFacade (zero cross-schema JOIN, zero N+1)
+      // 通过 authFacade 批量补全作者信息（无跨 Schema JOIN、无 N+1 查询）
       const usersById = await authFacade.getUsersByIds(stored.map((t) => t.createdByUserId));
       const items = stored.map((task) => attachAuthor(task, usersById));
       return { items, total: items.length };
