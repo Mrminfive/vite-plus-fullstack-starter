@@ -1,3 +1,4 @@
+import type { UserSummary } from '@repo/contracts/auth';
 import type {
   CreateTaskBody,
   Task,
@@ -6,20 +7,36 @@ import type {
   UpdateTaskBody,
 } from '@repo/contracts/tasks';
 import { AppError } from '../../shared/errors';
-import type { TasksRepo } from './repo';
+import type { AuthFacade } from '../auth/public';
+import type { StoredTask, TasksRepo } from './repo';
 
 export interface TasksService {
   list(filters: TaskListSearch): Promise<TaskListResponse>;
   getById(id: string): Promise<Task>;
-  create(input: CreateTaskBody): Promise<{ task: Task; created: boolean }>;
+  create(input: CreateTaskBody, actor: UserSummary): Promise<{ task: Task; created: boolean }>;
   update(id: string, input: UpdateTaskBody): Promise<Task>;
   remove(id: string): Promise<void>;
 }
 
-export function createTasksService(repo: TasksRepo): TasksService {
+export interface TasksServiceDeps {
+  repo: TasksRepo;
+  authFacade: AuthFacade;
+}
+
+function attachAuthor(task: StoredTask, usersById: Map<string, UserSummary>): Task {
+  return {
+    ...task,
+    createdByName: usersById.get(task.createdByUserId)?.name ?? 'Unknown user',
+  };
+}
+
+export function createTasksService({ repo, authFacade }: TasksServiceDeps): TasksService {
   return {
     async list(filters) {
-      const items = await repo.list(filters);
+      const stored = await repo.list(filters);
+      // Batch cross-feature lookup via authFacade (zero cross-schema JOIN, zero N+1)
+      const usersById = await authFacade.getUsersByIds(stored.map((t) => t.createdByUserId));
+      const items = stored.map((task) => attachAuthor(task, usersById));
       return { items, total: items.length };
     },
 
@@ -32,11 +49,29 @@ export function createTasksService(repo: TasksRepo): TasksService {
           message: `Task ${id} not found`,
         });
       }
-      return task;
+      const author = await authFacade.getUserById(task.createdByUserId);
+      return {
+        ...task,
+        createdByName: author?.name ?? 'Unknown user',
+      };
     },
 
-    async create(input) {
-      return repo.create(input);
+    async create(input, actor) {
+      const { task, created } = await repo.create({
+        ...input,
+        createdByUserId: actor.id,
+      });
+      const author =
+        task.createdByUserId === actor.id
+          ? actor
+          : await authFacade.getUserById(task.createdByUserId);
+      return {
+        task: {
+          ...task,
+          createdByName: author?.name ?? 'Unknown user',
+        },
+        created,
+      };
     },
 
     async update(id, input) {
@@ -48,7 +83,11 @@ export function createTasksService(repo: TasksRepo): TasksService {
           message: `Task ${id} not found`,
         });
       }
-      return updated;
+      const author = await authFacade.getUserById(updated.createdByUserId);
+      return {
+        ...updated,
+        createdByName: author?.name ?? 'Unknown user',
+      };
     },
 
     async remove(id) {

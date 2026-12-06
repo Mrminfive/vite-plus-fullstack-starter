@@ -10,6 +10,7 @@ import {
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { AppError } from '../../shared/errors';
 import type { TasksService } from './service';
 
 export interface TasksRoutesOptions {
@@ -36,17 +37,26 @@ export const tasksRoutes: FastifyPluginAsync<TasksRoutesOptions> = async (app, o
   typedApp.post(
     '/',
     {
+      preHandler: [app.requireAuth],
       schema: {
         body: CreateTaskBodySchema,
         response: {
           200: TaskSchema,
           201: TaskSchema,
           400: ApiErrorSchema,
+          401: ApiErrorSchema,
         },
       },
     },
     async (req, reply) => {
-      const { task, created } = await service.create(req.body);
+      if (!req.actor) {
+        throw new AppError({
+          statusCode: 401,
+          code: 'UNAUTHORIZED',
+          message: 'Authentication required',
+        });
+      }
+      const { task, created } = await service.create(req.body, req.actor);
       return reply.code(created ? 201 : 200).send(task);
     },
   );
@@ -54,12 +64,14 @@ export const tasksRoutes: FastifyPluginAsync<TasksRoutesOptions> = async (app, o
   typedApp.patch(
     '/:id',
     {
+      preHandler: [app.requireAuth],
       schema: {
         params: TaskIdParamsSchema,
         body: UpdateTaskBodySchema,
         response: {
           200: TaskSchema,
           400: ApiErrorSchema,
+          401: ApiErrorSchema,
           404: ApiErrorSchema,
         },
       },
@@ -70,10 +82,12 @@ export const tasksRoutes: FastifyPluginAsync<TasksRoutesOptions> = async (app, o
   typedApp.delete(
     '/:id',
     {
+      preHandler: [app.requireAuth],
       schema: {
         params: TaskIdParamsSchema,
         response: {
           204: z.null(),
+          401: ApiErrorSchema,
           404: ApiErrorSchema,
         },
       },

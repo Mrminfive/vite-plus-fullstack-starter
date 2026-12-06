@@ -6,8 +6,10 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from 'fastify-type-provider-zod';
+import { authFeaturePlugin, createAuthFacade } from './features/auth/public';
 import { healthRoutes } from './features/health/public';
 import { tasksFeaturePlugin } from './features/tasks/public';
+import { authPlugin } from './plugins/auth';
 import { errorHandlerPlugin } from './plugins/error-handler';
 
 export interface BuildAppOptions {
@@ -33,16 +35,25 @@ export async function buildApp(opts: BuildAppOptions) {
     transform: jsonSchemaTransform,
   });
 
+  const authFacade = createAuthFacade(opts.dbHandle.db);
+
   await app.register(errorHandlerPlugin);
+  await app.register(authPlugin, { authFacade });
 
   await app.register(healthRoutes, {
     prefix: '/api/v1/health',
     databaseKind: opts.dbHandle.kind,
   });
 
+  await app.register(authFeaturePlugin, {
+    prefix: '/api/v1/auth',
+    db: opts.dbHandle.db,
+  });
+
   await app.register(tasksFeaturePlugin, {
     prefix: '/api/v1/tasks',
     db: opts.dbHandle.db,
+    authFacade,
   });
 
   return app;

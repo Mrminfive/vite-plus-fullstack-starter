@@ -12,10 +12,15 @@
 ## 架构与状态硬边界
 
 - **修改任何接口载荷、错误码或 URL 查询参数时**，先更新 `packages/contracts/src/<feature>.ts`，再同步修改 `apps/api` 与 `apps/web`，保持单向契约真相源。
-- **在 `apps/web` 管理状态时**，按归属分治：服务端数据仅放 TanStack Query（`features/*/api/queries.ts`），URL 筛选条件归属 React Router `useSearchParams`，跨组件客户端 UI 状态才放 Zustand（`features/*/store.ts`）。禁止在 `useEffect` 中将 `useQuery` 数据同步进 Zustand（会制造双份过期状态副本），应直接在渲染期派生。
-- **新增或修改 Zustand Store 时**，仅导出原子 selector Hook 与稳定的 `use*Actions`，禁止导出裸 `use*Store`（防止整树重渲染），并通过 `registerStoreReset` 注册会话与测试清理。
-- **新增或修改前端路由时**，将路由定义放在对应 `apps/web/src/features/<name>/routes.tsx` 并通过 `public.ts` 导出，由 `apps/web/src/app/router.tsx` 装配；禁止新建全局横向 `src/routes/` 目录。
-- **新增或修改后端数据库表时**，每个 Feature 在 `apps/api/src/features/<name>/db/schema.ts` 使用独立 PostgreSQL Schema（`pgSchema('<feature>')`），`packages/db` 仅保留连接与基础设施。禁止跨 Feature 直接导入对方表定义或跨 Schema `JOIN`，跨模块协作统一调用对方 `public.ts` 暴露的 Facade。
-- **注册 Fastify 插件时**，`apps/api/src/plugins/` 下的基础设施插件必须用 `fastify-plugin`（`fp`）包裹以向上共享能力；`apps/api/src/features/*/routes.ts` 下的业务路由禁止使用 `fp`，保持封装隔离。
+- **放置前端公共代码时**，严格区分归属：
+  - 领域无关的全局组件、纯工具函数、全站基础设施 Store（如 Toast）放 `apps/web/src/shared/{components,utils,stores}/`；`shared/**` 严禁反向导入 `features/**` 或 `app/**`（当多应用复用时再提升到 `packages/ui`）。
+  - 任何感知业务实体（如 User、Task）的能力都属于对应 `features/<name>/`，严禁塞进 `shared/`。
+- **跨 Feature 复用能力时**，只允许通过对方显式公开的契约入口，严禁穿透内部文件：
+  - 前端：通过 `features/<name>/public.ts` 暴露对外组件/Hook/路由；跨模块只读 Zustand 状态单独通过 `features/<name>/state.ts` 暴露，防止 UI 与 Store 循环依赖。
+  - 后端：同步查询通过 `features/<name>/public.ts` 暴露的进程内 Facade（批量查询防 N+1）；异步跨模块副作用统一在同 PostgreSQL 事务内写入 `@repo/db/outbox`（`shared.outbox_events`）。
+- **在 `apps/web` 管理状态时**，服务端数据仅放 TanStack Query（`features/*/api/queries.ts`），URL 筛选条件归属 React Router `useSearchParams`，跨组件客户端 UI 状态才放 Zustand（`features/*/store.ts` 或 `shared/stores/*`）。禁止在 `useEffect` 中将 `useQuery` 数据同步进 Zustand；所有 Store 必须仅导出原子 selector Hook 与稳定的 `use*Actions`，并通过 `registerStoreReset` 注册会话清理。
+- **新增或修改前端路由时**，路由定义放在 `apps/web/src/features/<name>/routes.tsx` 并通过 `public.ts` 导出，由 `apps/web/src/app/router.tsx` 装配；禁止新建全局横向 `src/routes/` 目录。
+- **新增或修改后端数据库表时**，每个 Feature 在 `apps/api/src/features/<name>/db/schema.ts` 使用独立 PostgreSQL Schema（`pgSchema('<feature>')`），`packages/db` 仅保留连接与 Outbox 基础设施。禁止跨 Feature 直接导入对方表定义或建跨 Schema 外键/JOIN。
+- **注册 Fastify 插件时**，`apps/api/src/plugins/` 下的基础设施插件必须用 `fastify-plugin`（`fp`）包裹；`apps/api/src/features/*/routes.ts` 下的业务路由禁止使用 `fp`，保持封装隔离。
 
 **完成条件：**改动收口前须实际运行 `vp run verify` 并全部通过；跨模块边界或状态归属存在冲突时，以 `tooling/lint/boundaries.ts` 与本文件为准。

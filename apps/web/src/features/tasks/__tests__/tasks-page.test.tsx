@@ -6,11 +6,24 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { ToastViewport } from '../../../shared/components/ToastViewport';
 import { createTasksRoutes } from '../routes';
+
+const DEMO_ALICE = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Alice (Admin)',
+  role: 'admin' as const,
+};
 
 let storeItems: Task[] = [];
 
 const server = setupServer(
+  http.get('/api/v1/auth/session', () =>
+    HttpResponse.json({
+      user: DEMO_ALICE,
+      availableDemoUsers: [DEMO_ALICE],
+    }),
+  ),
   http.get('/api/v1/tasks', ({ request }) => {
     const url = new URL(request.url);
     const status = url.searchParams.get('status');
@@ -26,8 +39,10 @@ const server = setupServer(
       id: '11111111-1111-4111-8111-111111111111',
       title: body.title,
       status: body.status ?? 'todo',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdByUserId: DEMO_ALICE.id,
+      createdByName: DEMO_ALICE.name,
+      createdAt: '2026-12-06T12:00:00.000Z',
+      updatedAt: '2026-12-06T12:00:00.000Z',
     };
     storeItems = [created, ...storeItems];
     return HttpResponse.json(created, { status: 201 });
@@ -41,8 +56,8 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-describe('Tasks vertical slice (React Router + TanStack Query + Zustand + MSW)', () => {
-  it('loads via feature route loader, creates a task, syncs URL filter, and selects via Zustand', async () => {
+describe('Tasks vertical slice (cross-feature auth + shared toast/utils + React Router + Query + Zustand)', () => {
+  it('loads via route loader, consumes auth/public, shows global toast, syncs URL filter, and selects via Zustand', async () => {
     const user = userEvent.setup();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -54,18 +69,22 @@ describe('Tasks vertical slice (React Router + TanStack Query + Zustand + MSW)',
     render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <ToastViewport />
       </QueryClientProvider>,
     );
 
     expect(await screen.findByText(/No tasks yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Signed in as Alice \(Admin\)/i)).toBeInTheDocument();
 
     const input = screen.getByLabelText('New task title');
-    await user.type(input, 'Verify React Router vertical slice');
+    await user.type(input, 'Verify cross-feature slice');
     await user.click(screen.getByRole('button', { name: 'Add Task' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Verify React Router vertical slice')).toBeInTheDocument();
+      expect(screen.getByText('Verify cross-feature slice')).toBeInTheDocument();
     });
+    expect(screen.getByText(/by Alice \(Admin\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Created "Verify cross-feature slice"');
     expect(input).toHaveValue('');
 
     // URL search params filter driven by React Router (not Zustand)
@@ -76,7 +95,7 @@ describe('Tasks vertical slice (React Router + TanStack Query + Zustand + MSW)',
     });
 
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'todo');
-    expect(await screen.findByText('Verify React Router vertical slice')).toBeInTheDocument();
+    expect(await screen.findByText('Verify cross-feature slice')).toBeInTheDocument();
 
     // Cross-component client UI selection handled by Zustand
     await user.click(screen.getByRole('checkbox'));

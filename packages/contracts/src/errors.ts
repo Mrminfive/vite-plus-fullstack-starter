@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const ApiErrorCodeSchema = z.enum([
   'VALIDATION_ERROR',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
   'NOT_FOUND',
   'CONFLICT',
   'INTERNAL_ERROR',

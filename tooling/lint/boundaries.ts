@@ -70,11 +70,15 @@ function crossFeaturePatterns(
         `**/features/${other}/**`,
         `../${other}/*`,
         `../${other}/**`,
+        `../../${other}/*`,
+        `../../${other}/**`,
         ...allowedEntries.flatMap((entry) => [
           `!**/features/${other}/${entry}`,
           `!**/features/${other}/${entry}.ts`,
           `!../${other}/${entry}`,
           `!../${other}/${entry}.ts`,
+          `!../../${other}/${entry}`,
+          `!../../${other}/${entry}.ts`,
         ]),
       ],
       message: `${sideLabel} feature [${current}] cannot import internals of [${other}]; only ${allowedEntries.join(' / ')} is allowed.`,
@@ -121,7 +125,50 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
-    // App composition shell: app/** may only import features/*/public.ts
+    // Shared layer must stay strictly domain-free (cannot depend upward on features/ or app/)
+    {
+      files: ['apps/web/src/shared/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            ...WEB_BASE_PATTERNS,
+            {
+              group: ['**/features/*', '**/features/**', '**/app/*', '**/app/**'],
+              message:
+                'apps/web/src/shared/** cannot import from features/ or app/; keep shared domain-free.',
+            },
+          ],
+        }),
+      },
+    },
+    // Global Zustand stores under shared/stores/** must still stay pure client UI state
+    {
+      files: ['apps/web/src/shared/stores/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          paths: [
+            {
+              name: '@tanstack/react-query',
+              message: 'Global Zustand store cannot import TanStack Query.',
+            },
+          ],
+          patterns: [
+            ...WEB_BASE_PATTERNS,
+            {
+              group: [
+                '**/features/*',
+                '**/features/**',
+                '**/app/*',
+                '**/app/**',
+                '**/shared/api/*',
+              ],
+              message: 'Global Zustand store cannot import features, app, or network client.',
+            },
+          ],
+        }),
+      },
+    },
+    // App composition shell: app/** may only import features/*/public.ts or state.ts
     {
       files: ['apps/web/src/app/**'],
       rules: {
@@ -134,9 +181,11 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
                 '**/features/*/**',
                 '!**/features/*/public',
                 '!**/features/*/public.ts',
+                '!**/features/*/state',
+                '!**/features/*/state.ts',
               ],
               message:
-                'apps/web/src/app/** is the composition shell; only import features/*/public.ts.',
+                'apps/web/src/app/** is the composition shell; only import features/*/public.ts or state.ts.',
             },
           ],
         }),

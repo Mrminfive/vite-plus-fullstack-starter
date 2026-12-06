@@ -7,6 +7,8 @@ export const TaskSchema = z.object({
   id: z.string().uuid(),
   title: z.string().min(1).max(120),
   status: TaskStatusSchema,
+  createdByUserId: z.string().uuid(),
+  createdByName: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
