@@ -1,10 +1,7 @@
 ---
 title: Agent Skills 与协作规范
 description: 通过分级 AGENTS.md 与三类 Skill 分层管理构建对人与 AI 共友好的仓库环境。
-order: 4
 ---
-
-# Agent Skills 与协作规范
 
 代码库本身就是 Coding Agent 的长期记忆。本模板通过分级指令、分层文档与三类 Skill 管理构建清晰可控的人机协作环境。
 
@@ -18,5 +15,5 @@ order: 4
 | 类型               | 存放位置                                     | Git 策略                 | 说明                                                                                  |
 | :----------------- | :------------------------------------------- | :----------------------- | :------------------------------------------------------------------------------------ |
 | **第三方 Skill**   | `.agents/skills/<name>/`                     | 默认忽略，仅追踪锁文件   | 通过 `npx skills add` 安装，新环境用 `pnpm skills:install` 按 `skills-lock.json` 恢复 |
-| **项目开发 Skill** | `.agents/skills/<name>/`                     | 白名单显式追踪           | 仅服务本仓库研发流程（如新增垂直 Feature 切片），不向外部调用方暴露                   |
+| **项目开发 Skill** | `.agents/skills/<name>/`                     | 白名单显式追踪           | 仅服务本仓库研发流程，不向外部调用方暴露                                              |
 | **对外暴露 Skill** | `skills/<name>/`（软链至 `.agents/skills/`） | 追踪源文件，忽略本地软链 | 供外部通过 `npx skills add <本仓库>` 安装，本地经 `pnpm skills:link` 自动复用         |

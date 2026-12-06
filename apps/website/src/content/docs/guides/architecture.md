@@ -1,10 +1,7 @@
 ---
 title: 垂直分治架构
 description: 理解前后端与数据库按 Feature 垂直切片的边界约束与协作方式。
-order: 2
 ---
-
-# 垂直分治架构
 
 随着项目规模增长，按技术层平铺文件往往演变为网状隐式耦合。本模板在前后端与数据库全链路推行 **按业务 Feature 垂直切片**，将单个需求的改动半径收敛在同名切片内。
 
@@ -16,7 +13,7 @@ order: 2
 | 数据库底座   | PostgreSQL / PGlite 连接池与 Outbox 表             | 严禁定义业务表                        |
 | 后端服务     | Fastify 模块化单体，每模块独占 PG Schema           | 跨模块只走公开 Facade 或事务型 Outbox |
 | 前端应用     | React + shadcn/ui + React Router + Query + Zustand | 跨模块只走公开组件出口与只读状态出口  |
-| 官网与文档站 | 独立静态站点，零后端数据耦合                       | 独立构建与部署                        |
+| 官网与文档站 | Astro + Starlight 静态直出站点，零后端耦合         | 独立构建与部署                        |
 
 ## 状态归属四象限
 

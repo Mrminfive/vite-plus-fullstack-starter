@@ -110,10 +110,23 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
     },
     // 前后端基础跨层禁令
     {
-      files: ['apps/web/src/**', 'apps/website/src/**'],
+      files: ['apps/web/src/**'],
       rules: {
         'no-restricted-imports': makeRestrictedImportsRule({
           patterns: WEB_BASE_PATTERNS,
+        }),
+      },
+    },
+    {
+      files: ['apps/website/src/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            {
+              group: ['@repo/db', '@repo/db/*', '@repo/env/server'],
+              message: '官网站点禁止导入后端数据库或服务端环境变量。',
+            },
+          ],
         }),
       },
     },
@@ -191,42 +204,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
-    // 官网应用装配壳：apps/website/src/app/** 仅允许导入各 Feature 的 public.ts
-    {
-      files: ['apps/website/src/app/**'],
-      rules: {
-        'no-restricted-imports': makeRestrictedImportsRule({
-          patterns: [
-            ...WEB_BASE_PATTERNS,
-            {
-              group: [
-                '**/features/*/*',
-                '**/features/*/**',
-                '!**/features/*/public',
-                '!**/features/*/public.ts',
-              ],
-              message:
-                'apps/website/src/app/** is the composition shell; only import features/*/public.ts.',
-            },
-          ],
-        }),
-      },
-    },
   ];
-
-  // 官网 Feature 隔离
-  const websiteFeatures = listFeatures(path.join(rootDir, 'apps/website/src/features'));
-  for (const feature of websiteFeatures) {
-    const crossPatterns = crossFeaturePatterns(feature, websiteFeatures, ['public'], 'Website');
-    overrides.push({
-      files: [`apps/website/src/features/${feature}/**`],
-      rules: {
-        'no-restricted-imports': makeRestrictedImportsRule({
-          patterns: [...WEB_BASE_PATTERNS, ...crossPatterns],
-        }),
-      },
-    });
-  }
 
   // 后端 Feature 隔离与内部层级约束（routes / service）
   const apiFeatures = listFeatures(path.join(rootDir, 'apps/api/src/features'));

@@ -4,7 +4,7 @@
 
 - **工具链**：Vite+（`vp fmt`、`vp lint`、`vp check`、`vp test`、`vp pack`、`vp run`、`vp staged`、`vp hooks`、`vpx`）+ pnpm Workspaces
 - **前端（`apps/web`）**：React 19 + shadcn/ui + Tailwind CSS v4 + React Router + TanStack Query + Zustand
-- **官网与文档站（`apps/website`）**：React 19 + Tailwind CSS v4 + React Router + Markdown 文档中心
+- **官网与文档站（`apps/website`）**：Astro 7 + Starlight（静态 HTML 直出 / 按需 SSR + Pagefind 全文搜索）
 - **后端（`apps/api`）**：Fastify v5 + `fastify-type-provider-zod` + `@fastify/swagger` + Drizzle ORM + PostgreSQL
 
 ## 文档导航
@@ -38,7 +38,7 @@ vite-plus-fullstack-starter/
 └── apps/
     ├── api/                         # Fastify 后端（含 AGENTS.md、docs/、src/features/*）
     ├── web/                         # React 前端（含 AGENTS.md、docs/、src/{app,shared,features}/*）
-    └── website/                     # 官网与官方文档站（含 AGENTS.md、docs/、content/docs/*）
+    └── website/                     # Astro + Starlight 官网与文档站（HTML 直出，含 AGENTS.md、docs/）
 ```
 
 ## 快速开始

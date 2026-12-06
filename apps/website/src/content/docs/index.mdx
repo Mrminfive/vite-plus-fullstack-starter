@@ -1,0 +1,34 @@
+---
+title: Vite+ 全栈垂直分治 Monorepo 模板
+description: 面向人类与 AI Agent 的 TypeScript 7 全栈启动模板，集成 Vite+、React 19、shadcn/ui、Fastify v5 与 PostgreSQL。
+template: splash
+hero:
+  tagline: 用单一 Vite+ 工具链收口构建、测试、静态边界与提交门禁；以独立闭环的垂直业务切片控制复杂度，让每个需求改动清晰可控。
+  actions:
+    - text: 阅读快速开始
+      link: /guides/getting-started/
+      icon: right-arrow
+    - text: 了解架构设计
+      link: /guides/architecture/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## 核心特性
+
+<CardGrid stagger>
+  <Card title="全栈垂直分治" icon="puzzle">
+    前后端与 PostgreSQL 按 Feature 垂直切片，跨模块仅通过公开 Facade、只读状态与事务型 Outbox 协作。
+  </Card>
+  <Card title="确定性静态围栏" icon="approve-check">
+    基于 Vite+ 一站式承载格式化、边界围栏、弃用 API 阻断、TypeScript 7 类型检查与 Angular 提交钩子。
+  </Card>
+  <Card title="静态直出与原生搜索" icon="rocket">
+    官网与文档站基于 Astro 7 与 Starlight，默认零客户端 JS、静态 HTML 直出、内置 Shiki 代码高亮与
+    Pagefind 全文搜索。
+  </Card>
+  <Card title="原生 Agent 友好" icon="open-book">
+    分级 AGENTS.md、脱钩源码的分层设计文档，以及第三方、项目开发与对外暴露三类 Skill 管理机制。
+  </Card>
+</CardGrid>

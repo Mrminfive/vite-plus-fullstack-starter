@@ -16,6 +16,7 @@ export default defineConfig({
     printWidth: 100,
     ignorePatterns: [
       '**/dist/**',
+      '**/.astro/**',
       'packages/db/migrations/**',
       '.vite-hooks/_/**',
       '.agents/skills/**',
@@ -28,6 +29,7 @@ export default defineConfig({
     ignorePatterns: [
       '**/dist/**',
       '**/.vite/**',
+      '**/.astro/**',
       '**/.vite-hooks/_/**',
       '**/.agents/skills/**',
       '**/coverage/**',
@@ -48,19 +50,12 @@ export default defineConfig({
         ...reactLint,
       },
       {
-        files: ['apps/website/**'],
-        plugins: ['react'],
-        rules: {
-          'react-hooks/rules-of-hooks': 'error',
-          'react-hooks/exhaustive-deps': 'error',
-        },
-      },
-      {
         files: [
           'apps/api/**',
           'packages/db/**',
           'packages/env/src/server.ts',
           'tooling/scripts/**',
+          'apps/website/tests/**',
         ],
         ...nodeLint,
       },
