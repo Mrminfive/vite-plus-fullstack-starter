@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.vite/
+.vite-hooks/_
+.pglite/
+*.tsbuildinfo
+.DS_Store

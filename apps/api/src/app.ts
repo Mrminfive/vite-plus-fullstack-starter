@@ -1,0 +1,49 @@
+import fastifySwagger from '@fastify/swagger';
+import type { DatabaseHandle } from '@repo/db/client';
+import Fastify from 'fastify';
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+} from 'fastify-type-provider-zod';
+import { healthRoutes } from './features/health/public';
+import { tasksFeaturePlugin } from './features/tasks/public';
+import { errorHandlerPlugin } from './plugins/error-handler';
+
+export interface BuildAppOptions {
+  dbHandle: DatabaseHandle;
+  logger?: boolean | { level: string };
+}
+
+export async function buildApp(opts: BuildAppOptions) {
+  const app = Fastify({
+    logger: opts.logger ?? { level: 'info' },
+  });
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(fastifySwagger, {
+    openapi: {
+      info: {
+        title: 'Vite+ Full-Stack Starter API',
+        version: '0.1.0',
+      },
+    },
+    transform: jsonSchemaTransform,
+  });
+
+  await app.register(errorHandlerPlugin);
+
+  await app.register(healthRoutes, {
+    prefix: '/api/v1/health',
+    databaseKind: opts.dbHandle.kind,
+  });
+
+  await app.register(tasksFeaturePlugin, {
+    prefix: '/api/v1/tasks',
+    db: opts.dbHandle.db,
+  });
+
+  return app;
+}

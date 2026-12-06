@@ -1,0 +1,29 @@
+{
+  "name": "vite-plus-fullstack-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "vp config --no-agent",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
+    "check:fix": "vp check --fix",
+    "hooks:enable": "vp hooks enable",
+    "hooks:status": "vp hooks status",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "devDependencies": {
+    "@tanstack/eslint-plugin-query": "^5.108.6",
+    "@types/node": "^22.15.0",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.8.3",
+    "vite-plus": "^1.9.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "packageManager": "pnpm@10.15.0"
+}
