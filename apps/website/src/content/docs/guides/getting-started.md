@@ -7,7 +7,7 @@ description: 三步启动全栈开发环境、运行全仓门禁并体验垂直�
 
 ## 环境要求
 
-- Node.js `>= 24.0.0`（仓库已通过 `.nvmrc`、`.node-version` 与 `devEngines.runtime` 声明 Node 24 LTS）
+- Node.js `>= 24.0.0`（仓库通过 `package.json` 的 `devEngines.runtime` 与 `engines.node` 统一声明 Node 24 LTS）
 - 全局已安装 Vite+ CLI（`vp`）
 - 可选：Docker Desktop（未启动 Docker 时，后端自动使用嵌入式 PGlite 运行真实 PostgreSQL 引擎）
 

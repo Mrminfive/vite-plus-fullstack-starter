@@ -1,4 +1,11 @@
 {
-  "recommendations": ["VoidZero.vite-plus-extension-pack", "bradlc.vscode-tailwindcss"],
+  "recommendations": [
+    "VoidZero.vite-plus-extension-pack",
+    "bradlc.vscode-tailwindcss",
+    "astro-build.astro-vscode",
+    "unifiedjs.vscode-mdx",
+    "redhat.vscode-yaml",
+    "usernamehw.errorlens"
+  ],
   "unwantedRecommendations": ["esbenp.prettier-vscode", "dbaeumer.vscode-eslint"]
 }
