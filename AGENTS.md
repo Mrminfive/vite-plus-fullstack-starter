@@ -7,7 +7,7 @@
 - 前端单测与集成测试（Zustand + React Router + TanStack Query + MSW）：`vp -C apps/web test run`
 - 完整验收（`check` → 全仓构建 → 全仓测试）：`vp run verify`
 - **构建后端产物时**，使用 `vp -C apps/api pack` 或 `vp run -r build`；禁止运行 `vp -C apps/api build`（Vite+ 内置 `vp build` 会将其当 HTML 应用构建并报错）。
-- **改动涉及暂存与提交时**，由 `.vite-hooks/` 自动触发 `pre-commit`（`vp staged`）与 `commit-msg`（`tooling/hooks/validate-commit-msg.mjs`）；提交信息遵循 Conventional Commits（如 `feat(tasks): 支持按状态筛选任务`），不得使用 `--no-verify` 绕过门禁。
+- **改动涉及暂存与提交时**，由 `.vite-hooks/` 自动触发 `pre-commit`（`vp staged`）与 `commit-msg`（`tooling/hooks/validate-commit-msg.mjs`）；提交信息遵循 **Angular 规范**（`<type>(<scope>): <short summary>`，type 仅限 `build`/`ci`/`docs`/`feat`/`fix`/`perf`/`refactor`/`revert`/`test`，英文首字母小写、末尾不加句号、首行 ≤ 100 字符），不得使用 `--no-verify` 绕过门禁。
 
 ## 架构与状态硬边界
 

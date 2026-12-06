@@ -19,7 +19,7 @@ vite-plus-fullstack-starter/
 ├── docker-compose.yml               # 本地 PostgreSQL 17 容器配置
 ├── .vite-hooks/                     # Vite+ 原生 Git Commit Hooks
 │   ├── pre-commit                   # 提交前执行 vp staged（format + lint + type-check）
-│   └── commit-msg                   # 校验 Conventional Commits 提交信息格式
+│   └── commit-msg                   # 校验 Angular Commit Message 规范
 ├── tooling/
 │   ├── lint/                        # 分层 Oxlint 规则与自动跨 Feature 边界围栏
 │   └── hooks/validate-commit-msg.mjs
@@ -76,8 +76,8 @@ vp run verify             # 完整验收流水线：check → build → 全部 t
   vp hooks status
   ```
 - **`pre-commit`（`.vite-hooks/pre-commit`）**：自动运行 `vp staged`，按根 `vite.config.ts` 中的 `staged` 配置对暂存改动执行 `vp check --fix`（同时覆盖 **format、lint、架构边界与 TypeScript type-check**），修复后的文件自动回写暂存区。
-- **`commit-msg`（`.vite-hooks/commit-msg`）**：执行 `tooling/hooks/validate-commit-msg.mjs`，强制校验提交信息符合 **Conventional Commits** 规范：
-  - 格式：`<type>(<scope>): <subject>`（首行 ≤ 100 字符，`scope` 可选）
-  - 允许类型：`feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`build`、`ci`、`chore`、`revert`
-  - 示例：`feat(tasks): 支持按状态筛选任务`、`fix(api): 修复重复幂等键返回状态码`
+- **`commit-msg`（`.vite-hooks/commit-msg`）**：执行 `tooling/hooks/validate-commit-msg.mjs`，强制校验提交信息符合 **Angular Commit Message 规范**：
+  - 格式：`<type>(<scope>): <short summary>`（`scope` 小写可选；首行 ≤ 100 字符；英文 summary 首字母小写且末尾不加句号；含正文时第 2 行必须为空行）
+  - 允许类型：`build`、`ci`、`docs`、`feat`、`fix`、`perf`、`refactor`、`revert`、`test`
+  - 示例：`feat(tasks): 支持按状态筛选任务`、`fix(api): handle duplicate idempotency key`、`build(deps): 升级 vite-plus`
 - **临时跳过（仅限特殊自动化场景）**：设置环境变量 `VP_GIT_HOOKS=0` 即可跳过 Vite+ Hook。
