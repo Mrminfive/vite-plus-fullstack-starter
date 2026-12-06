@@ -13,13 +13,19 @@
     "@repo/contracts": "workspace:*",
     "@repo/env": "workspace:*",
     "@tanstack/react-query": "^5.108.6",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.88.0",
+    "radix-ui": "^1.8.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
@@ -28,6 +34,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^29.0.0",
     "msw": "^2.8.4",
+    "tailwindcss": "^4.3.5",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
     "vite-plus": "^1.9.0"
   }

@@ -5,13 +5,9 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, description }: EmptyStateProps) {
   return (
-    <div className="empty-state">
-      <p style={{ margin: 0, fontWeight: 600 }}>{title}</p>
-      {description && (
-        <p className="meta" style={{ margin: '6px 0 0' }}>
-          {description}
-        </p>
-      )}
+    <div className="rounded-lg border border-dashed border-input bg-muted/50 px-4 py-7 text-center">
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      {description && <p className="mt-1.5 text-xs text-muted-foreground">{description}</p>}
     </div>
   );
 }

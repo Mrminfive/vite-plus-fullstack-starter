@@ -1,6 +1,6 @@
 # 前端架构设计（ARCHITECTURE）
 
-前端应用基于 React、React Router、TanStack Query 与 Zustand 构建，采用“单向三层依赖 + 业务域垂直闭环”架构。
+前端应用基于 React、shadcn/ui（Tailwind CSS v4）、React Router、TanStack Query 与 Zustand 构建，采用“单向三层依赖 + 业务域垂直闭环”架构。
 
 ## 三层单向拓扑
 

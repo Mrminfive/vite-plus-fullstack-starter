@@ -14,7 +14,13 @@ export default defineConfig({
     singleQuote: true,
     semi: true,
     printWidth: 100,
-    ignorePatterns: ['**/dist/**', 'packages/db/migrations/**', '.vite-hooks/_/**'],
+    ignorePatterns: [
+      '**/dist/**',
+      'packages/db/migrations/**',
+      '.vite-hooks/_/**',
+      '.agents/skills/**',
+      'skills-lock.json',
+    ],
   },
 
   lint: {
@@ -23,6 +29,7 @@ export default defineConfig({
       '**/dist/**',
       '**/.vite/**',
       '**/.vite-hooks/_/**',
+      '**/.agents/skills/**',
       '**/coverage/**',
       'packages/db/migrations/**',
     ],
@@ -41,7 +48,12 @@ export default defineConfig({
         ...reactLint,
       },
       {
-        files: ['apps/api/**', 'packages/db/**', 'packages/env/src/server.ts'],
+        files: [
+          'apps/api/**',
+          'packages/db/**',
+          'packages/env/src/server.ts',
+          'tooling/scripts/**',
+        ],
         ...nodeLint,
       },
       {

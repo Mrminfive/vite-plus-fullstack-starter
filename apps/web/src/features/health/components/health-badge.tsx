@@ -1,20 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
+import { Badge } from '@/shared/components/ui/badge';
 import { healthQueries } from '../api/queries';
 
 export function HealthBadge() {
   const { data, isLoading, isError } = useQuery(healthQueries.status());
 
   if (isLoading) {
-    return <span className="badge">API: checking...</span>;
+    return <Badge variant="secondary">API: checking…</Badge>;
   }
 
   if (isError || !data) {
-    return <span className="badge">API: offline</span>;
+    return <Badge variant="destructive">API: offline</Badge>;
   }
 
   return (
-    <span className="badge">
+    <Badge variant="success">
       API: {data.status} ({data.database})
-    </span>
+    </Badge>
   );
 }

@@ -6,8 +6,9 @@
 
 ```text
 apps/web/
+├── components.json                      # shadcn/ui 配置（Tailwind CSS v4，指向 @/shared/components/ui）
 ├── docs/                                # 前端设计文档（ARCHITECTURE.md、DESIGN.md、features/*.md）
-├── vite.config.ts                       # React 插件、/api 同源代理与 Vitest(jsdom) 配置
+├── vite.config.ts                       # React + Tailwind v4 插件、@ 别名、/api 同源代理与 Vitest(jsdom) 配置
 └── src/
     ├── main.tsx                         # React 根挂载入口
     ├── styles.css                       # 全局基础样式
@@ -19,7 +20,7 @@ apps/web/
     ├── shared/                          # 应用级全局公共层；严格领域无关，禁止反向导入 features/* 或 app/*
     │   ├── api/
     │   │   └── http-client.ts           # 统一 HTTP 传输层与 ApiErrorSchema 解析
-    │   ├── components/                  # 全局无业务 UI（如 empty-state.tsx、toast-viewport.tsx）
+    │   ├── components/                  # 全局无业务 UI（ui/ 存放 shadcn/ui 原语，其余放 empty-state.tsx 等）
     │   ├── utils/                       # 按主题命名的纯工具函数（如 cn.ts、format-date.ts；禁止建 misc.ts）
     │   ├── stores/                      # 全站基础设施客户端 Store（如 toast.ts；禁碰 Query/HTTP，须注册 reset）
     │   └── session/
@@ -54,6 +55,7 @@ apps/web/
 - **使用 React 19 事件类型时**，表单提交回调使用 `SubmitEvent<HTMLFormElement>`，禁止使用已弃用的 `FormEvent`。
 - **跨 Feature 消费能力时**，仅允许导入对方 `features/<other>/public.ts` 或 `state.ts`。
 - **编写前端集成测试时**，用 `createMemoryRouter` + MSW 在网络边界拦截，禁止直接 Mock `useQuery`；测试 `QueryClient` 不要设 `gcTime: 0`（会破坏路由 `loader` 到组件挂载的缓存交接）。
+- **新增通用基础 UI 组件时**，优先在 `apps/web` 目录通过 `npx shadcn@latest add <component>` 引入至 `src/shared/components/ui/`，复用语义化 Tailwind CSS 变量，不重复手写基础样式。
 - **处理登出或切换账号时**，必须调用 `await resetSessionState(queryClient)` 原子清理双缓存。
 
 **完成条件：**前端改动完成后须通过 `vp check`、`vp -C apps/web test run` 与 `vp -C apps/web build`。

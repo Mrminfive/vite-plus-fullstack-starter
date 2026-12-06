@@ -3,7 +3,7 @@
 基于 **Vite+（`vp`）** 构建的最小可运行、Agent 友好的 TypeScript 7 全栈 Monorepo 启动模板：
 
 - **统一工具链**：Vite+（`vp fmt`、`vp lint`、`vp check`、`vp test`、`vp pack`、`vp run`、`vp staged`、`vp hooks`、`vpx`）+ pnpm Workspaces
-- **前端（`apps/web`）**：React 19 + React Router（Data Router）+ TanStack Query + Zustand
+- **前端（`apps/web`）**：React 19 + shadcn/ui + Tailwind CSS v4 + React Router（Data Router）+ TanStack Query + Zustand
 - **后端（`apps/api`）**：Fastify v5 + `fastify-type-provider-zod` + `@fastify/swagger` + Drizzle ORM + PostgreSQL
 
 ---
@@ -23,12 +23,15 @@
 vite-plus-fullstack-starter/
 ├── AGENTS.md                        # 仓库级全局规则（子包特有规则位于各自 AGENTS.md）
 ├── docs/                            # 仓库级设计文档（ARCHITECTURE.md、FEATURES.md）
+├── skills/                          # 项目自有 Agent Skills（通过相对软链接挂载到 .agents/skills/）
+├── .agents/skills/                  # Agent Skill 统一发现目录（外部 Skill + 自有 Skill 软链接）
+├── skills-lock.json                 # 外部 Skill 锁文件（npx skills 管理）
 ├── vite.config.ts                   # Vite+ 唯一根配置（fmt / lint / staged / run）
 ├── commitlint.config.mjs            # Angular Commit Message 校验（含必填正文）
 ├── drizzle.config.ts                # 数据库 Schema 聚合配置
 ├── docker-compose.yml               # 本地 PostgreSQL 17 容器配置
 ├── .vite-hooks/                     # Vite+ 原生 Git Hooks（pre-commit + commit-msg）
-├── tooling/lint/                    # Vite+ Lint 分层规则与跨 Feature 边界围栏
+├── tooling/                         # Vite+ Lint 边界围栏与工程脚本（link-skills.mjs）
 ├── packages/
 │   ├── contracts/                   # 共享 Zod 契约（含 docs/）
 │   ├── db/                          # PostgreSQL / PGlite 连接与 Outbox 底座
@@ -67,7 +70,18 @@ vp -C apps/api test run   # 后端测试
 vp -C apps/web test run   # 前端测试
 vp run -r build           # 全仓生产构建
 vp run verify             # 完整验收流水线：check → build → 全部 test
+pnpm skills:list          # 查看当前项目生效的全部 Agent Skills
+pnpm skills:link          # 将 skills/ 下项目自有 Skill 软链接到 .agents/skills/
+npx skills add <repo>     # 安装外部 Skill 到 .agents/skills/ 并更新 skills-lock.json
 ```
+
+---
+
+## shadcn/ui 与 Agent Skills 维护
+
+- **新增 shadcn/ui 组件**：在 `apps/web` 目录执行 `npx shadcn@latest add <component>`，组件自动按 `apps/web/components.json` 写入 `apps/web/src/shared/components/ui/`（文件名 `kebab-case`）。
+- **项目自有 Skill**：维护在 `skills/<name>/SKILL.md`（已内置示例 `skills/add-vertical-feature`），执行 `pnpm skills:link`（`vp install` 的 `prepare` 阶段也会自动执行）即可软链接到 `.agents/skills/<name>`。
+- **外部 Skill**：通过 `npx skills add <owner/repo> -s <skill>` 安装到 `.agents/skills/` 并记录于 `skills-lock.json`（已内置官方 `shadcn` Skill），拉取仓库后可用 `pnpm skills:install` 按锁文件恢复。
 
 ---
 
