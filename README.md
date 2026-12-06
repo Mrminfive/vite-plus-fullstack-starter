@@ -10,10 +10,10 @@
 
 ## 文档导航（按包分层，单一权威来源）
 
-- **全仓总览**：[docs/architecture.md](./docs/architecture.md)（总体架构与依赖拓扑）、[docs/features.md](./docs/features.md)（功能域总览与主链路）
-- **跨端契约**：[packages/contracts/docs/conventions.md](./packages/contracts/docs/conventions.md)
-- **后端详细文档**：[apps/api/docs/architecture.md](./apps/api/docs/architecture.md)、[apps/api/docs/features/tasks.md](./apps/api/docs/features/tasks.md)
-- **前端详细文档**：[apps/web/docs/architecture.md](./apps/web/docs/architecture.md)、[apps/web/docs/ui-ux.md](./apps/web/docs/ui-ux.md)、[apps/web/docs/features/tasks.md](./apps/web/docs/features/tasks.md)
+- **全仓总览**：[docs/product-design.md](./docs/product-design.md)（系统产品设计）、[docs/architecture-design.md](./docs/architecture-design.md)（系统架构设计与技术取舍）
+- **跨端契约**：[packages/contracts/docs/architecture-design.md](./packages/contracts/docs/architecture-design.md)
+- **后端设计文档**：[apps/api/docs/architecture-design.md](./apps/api/docs/architecture-design.md)（后端架构设计）、[apps/api/docs/product/tasks.md](./apps/api/docs/product/tasks.md)（Tasks 领域产品设计）
+- **前端设计文档**：[apps/web/docs/architecture-design.md](./apps/web/docs/architecture-design.md)（前端架构设计）、[apps/web/docs/ui-ux-design.md](./apps/web/docs/ui-ux-design.md)（UI/UX 设计规范）、[apps/web/docs/product/tasks.md](./apps/web/docs/product/tasks.md)（Tasks 产品交互设计）
 
 ---
 
@@ -22,13 +22,13 @@
 ```text
 vite-plus-fullstack-starter/
 ├── AGENTS.md                        # 仓库级全局规则（子包特有规则位于各自 AGENTS.md）
-├── docs/                            # 仓库级总览文档（大体架构与功能导航）
+├── docs/                            # 仓库级设计文档（产品总览、系统架构设计）
 ├── vite.config.ts                   # Vite+ 唯一根配置（fmt / lint / staged / run）
 ├── commitlint.config.mjs            # Angular Commit Message 校验（含必填正文）
 ├── drizzle.config.ts                # 数据库 Schema 聚合配置
 ├── docker-compose.yml               # 本地 PostgreSQL 17 容器配置
 ├── .vite-hooks/                     # Vite+ 原生 Git Hooks（pre-commit + commit-msg）
-├── tooling/lint/                    # Oxlint 分层规则与跨 Feature 边界围栏
+├── tooling/lint/                    # Vite+ Lint 分层规则与跨 Feature 边界围栏
 ├── packages/
 │   ├── contracts/                   # 共享 Zod 契约（含 docs/）
 │   ├── db/                          # PostgreSQL / PGlite 连接与 Outbox 底座

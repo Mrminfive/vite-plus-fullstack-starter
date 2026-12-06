@@ -4,12 +4,12 @@
 
 ```text
 .
-├── docs/                         # 仓库级总览文档（只写高层架构与功能导航，不重复子包细节）
+├── docs/                         # 仓库级设计文档（系统产品设计、系统架构设计，不重复子包细节）
 ├── vite.config.ts                # Vite+ 唯一根配置（fmt / lint / staged / run）
 ├── commitlint.config.mjs         # Angular Commit Message 校验配置（含正文强制校验）
 ├── drizzle.config.ts             # 聚合数据库基础设施与各后端 Feature Schema
 ├── .vite-hooks/                  # Vite+ 原生 Git Hooks（pre-commit + commit-msg）
-├── tooling/lint/                 # 分层 Oxlint 规则与自动跨 Feature 边界围栏
+├── tooling/lint/                 # Vite+ Lint 分层规则与自动跨 Feature 边界围栏
 ├── packages/
 │   ├── contracts/                # 跨端共享契约与统一错误码（零内部工作区依赖）
 │   ├── db/                       # 数据库连接与 Outbox 基础设施（严禁放业务表）
@@ -21,7 +21,7 @@
 
 ## 全局命令与提交规范
 
-- 静态门禁（format + Oxlint 边界围栏 + TS 类型检查）：`vp check`（自动修复：`vp check --fix`）
+- 静态门禁（format + Vite+ Lint 边界围栏 + TS 类型检查）：`vp check`（自动修复：`vp check --fix`）
 - 完整验收（`check` → 全仓构建 → 全仓测试）：`vp run verify`
 - **提交代码时**，`.vite-hooks/` 自动执行 `vp staged` 与 `commitlint`；Commit message 须符合 Angular 规范且**包含简明正文**（空一行后说明需求场景或改动动机），不得使用 `--no-verify` 绕过。
 
