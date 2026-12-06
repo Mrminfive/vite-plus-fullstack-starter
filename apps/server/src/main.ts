@@ -1,8 +1,9 @@
 import { createPgliteHandle, createPostgresHandle } from '@repo/db/client';
 import { parseServerEnv } from '@repo/env/server';
-import { buildApp } from './app';
-import { seedDemoUsers } from './features/auth/public';
-import { createOutboxRelay } from './shared/events/outbox-relay';
+import { buildApp } from '@/app';
+import { seedDemoUsers } from '@/features/auth/public';
+import { TASK_EVENT_TYPES } from '@/features/tasks/public';
+import { createOutboxRelay } from '@/shared/events/outbox-relay';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -26,7 +27,7 @@ async function main() {
   });
 
   const outboxRelay = createOutboxRelay(dbHandle.uow, app.log);
-  for (const eventType of ['tasks.created', 'tasks.completed', 'tasks.deleted'] as const) {
+  for (const eventType of TASK_EVENT_TYPES) {
     outboxRelay.subscribe(eventType, (envelope) => {
       app.log.info(
         {

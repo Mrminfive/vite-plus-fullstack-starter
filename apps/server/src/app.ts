@@ -7,13 +7,13 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from 'fastify-type-provider-zod';
-import { authFeaturePlugin, createAuthFacade } from './features/auth/public';
-import { healthRoutes } from './features/health/public';
-import { tasksFeaturePlugin } from './features/tasks/public';
-import { authPlugin } from './plugins/auth';
-import { errorHandlerPlugin } from './plugins/error-handler';
-import { requestContextPlugin } from './plugins/request-context';
-import { securityPlugin } from './plugins/security';
+import { authFeaturePlugin, createAuthFacade } from '@/features/auth/public';
+import { healthRoutes } from '@/features/health/public';
+import { tasksFeaturePlugin } from '@/features/tasks/public';
+import { authPlugin } from '@/plugins/auth';
+import { errorHandlerPlugin } from '@/plugins/error-handler';
+import { requestContextPlugin } from '@/plugins/request-context';
+import { securityPlugin } from '@/plugins/security';
 
 const SAFE_REQUEST_ID_PATTERN = /^[a-zA-Z0-9._-]{1,128}$/;
 
@@ -62,15 +62,17 @@ export async function buildApp(opts: BuildAppOptions) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  await app.register(fastifySwagger, {
-    openapi: {
-      info: {
-        title: 'Vite+ Full-Stack Starter API',
-        version: '0.1.0',
+  if (exposeOpenApi) {
+    await app.register(fastifySwagger, {
+      openapi: {
+        info: {
+          title: 'Vite+ Full-Stack Starter API',
+          version: '0.1.0',
+        },
       },
-    },
-    transform: jsonSchemaTransform,
-  });
+      transform: jsonSchemaTransform,
+    });
+  }
 
   const authFacade = createAuthFacade(opts.dbHandle.db);
 
@@ -80,7 +82,14 @@ export async function buildApp(opts: BuildAppOptions) {
   await app.register(authPlugin, { authFacade, demoAuthEnabled });
 
   if (exposeOpenApi) {
-    app.get('/api/v1/openapi.json', { config: { rateLimit: false } }, async () => app.swagger());
+    app.get(
+      '/api/v1/openapi.json',
+      {
+        config: { rateLimit: false },
+        schema: { hide: true },
+      },
+      async () => app.swagger(),
+    );
   }
 
   await app.register(healthRoutes, {

@@ -1,6 +1,6 @@
 import { createPgliteHandle, type DatabaseHandle } from '@repo/db/client';
-import { buildApp, type BuildAppOptions } from '../app';
-import { seedDemoUsers } from '../features/auth/public';
+import { buildApp, type BuildAppOptions } from '@/app';
+import { seedDemoUsers } from '@/features/auth/public';
 
 export interface TestAppContext {
   dbHandle: DatabaseHandle;

@@ -2,7 +2,7 @@ import { ApiErrorSchema } from '@repo/contracts/errors';
 import { HealthResponseSchema, LivenessResponseSchema } from '@repo/contracts/health';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { DomainError } from '../../shared/errors';
+import { DomainError } from '@/shared/errors';
 
 export interface HealthRoutesOptions {
   databaseKind: 'postgres' | 'pglite';

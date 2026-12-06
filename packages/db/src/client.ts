@@ -68,6 +68,9 @@ export function resolveMigrationsFolder(explicitDir?: string): string {
  */
 export function createPostgresHandle(connectionString: string): DatabaseHandle {
   const pool = new Pool({ connectionString });
+  pool.on('error', (err) => {
+    console.error('Unexpected PostgreSQL idle pool client error:', err);
+  });
   const nodeDb = drizzleNodePg(pool);
   const db = nodeDb as unknown as PgDb;
 

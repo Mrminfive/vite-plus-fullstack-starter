@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vite-plus/test';
-import { resetAllClientStores } from '../session/reset';
-import { useToastActions, useToasts } from '../stores/toast';
+import { resetAllClientStores } from '@/shared/session/reset';
+import { useToastActions, useToasts } from '@/shared/stores/toast';
 
 describe('shared global toast Zustand store', () => {
   it('pushes notifications, dismisses by id, caps queue, and resets on session reset', () => {

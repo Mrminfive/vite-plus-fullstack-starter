@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vite-plus/test';
-import { resetAllClientStores } from '../../../shared/session/reset';
+import { resetAllClientStores } from '@/shared/session/reset';
 import { useSelectedTaskIds, useTaskDraftTitle, useTasksUiActions } from '../store';
 
 describe('tasks Zustand UI store', () => {
@@ -24,6 +24,12 @@ describe('tasks Zustand UI store', () => {
       result.current.actions.toggleSelected('id-1');
     });
     expect(result.current.selected).toEqual(['id-2']);
+
+    act(() => {
+      result.current.actions.removeSelected('id-2');
+      result.current.actions.toggleSelected('id-3');
+    });
+    expect(result.current.selected).toEqual(['id-3']);
 
     act(() => {
       resetAllClientStores();

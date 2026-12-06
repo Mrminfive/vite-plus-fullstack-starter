@@ -1,7 +1,7 @@
 import fastifyHelmet from '@fastify/helmet';
 import fastifyRateLimit from '@fastify/rate-limit';
 import fp from 'fastify-plugin';
-import { DomainError } from '../shared/errors';
+import { DomainError } from '@/shared/errors';
 
 export interface SecurityPluginOptions {
   /** 每分钟单 IP 最大请求数；设为 0 可在特定测试场景关闭限流。 */

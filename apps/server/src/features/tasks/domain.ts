@@ -5,7 +5,7 @@ import {
   type TaskListSearch,
   type TaskStatus,
 } from '@repo/contracts/tasks';
-import type { DomainEvent, TaskCreatedEvent, TaskDeletedEvent } from '../../shared/events/registry';
+import type { TaskCreatedEvent, TaskDeletedEvent, TaskDomainEvent } from './events';
 
 export interface TaskEntity {
   readonly id: string;
@@ -61,7 +61,7 @@ export function createTaskCreatedEvent(task: TaskEntity): TaskCreatedEvent {
 export function decideUpdateEvents(
   previousStatus: TaskStatus,
   updatedTask: TaskEntity,
-): DomainEvent[] {
+): TaskDomainEvent[] {
   if (previousStatus !== 'done' && updatedTask.status === 'done') {
     return [
       {

@@ -1,7 +1,7 @@
 import { SwitchUserBodySchema, UserSummarySchema } from '@repo/contracts/auth';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { httpClient } from '../../../shared/api/http-client';
-import { resetSessionState } from '../../../shared/session/reset';
+import { httpClient } from '@/shared/api/http-client';
+import { resetSessionState } from '@/shared/session/reset';
 import { authQueries } from './queries';
 
 export function useSwitchUserMutation() {

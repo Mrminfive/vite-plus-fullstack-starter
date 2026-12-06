@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { registerStoreReset } from '../../shared/session/reset';
+import { registerStoreReset } from '@/shared/session/reset';
 
 interface TasksUiState {
   draftTitle: string;
@@ -10,6 +10,7 @@ interface TasksUiStore extends TasksUiState {
   actions: {
     setDraftTitle: (value: string) => void;
     toggleSelected: (id: string) => void;
+    removeSelected: (id: string) => void;
     clearSelected: () => void;
   };
 }
@@ -28,6 +29,10 @@ const useTasksStore = create<TasksUiStore>()((set) => ({
         selectedIds: state.selectedIds.includes(id)
           ? state.selectedIds.filter((item) => item !== id)
           : [...state.selectedIds, id],
+      })),
+    removeSelected: (id) =>
+      set((state) => ({
+        selectedIds: state.selectedIds.filter((item) => item !== id),
       })),
     clearSelected: () => set({ selectedIds: [] }),
   },

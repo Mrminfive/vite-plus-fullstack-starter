@@ -32,27 +32,52 @@ function makeRestrictedImportsRule(options: {
 
 const WEB_BASE_PATTERNS: RestrictedPattern[] = [
   {
-    group: ['@repo/db', '@repo/db/*'],
-    message: 'Frontend cannot import @repo/db; communicate via @repo/contracts and HTTP API.',
+    group: ['@repo/db', '@repo/db/*', '@repo/db/**'],
+    message:
+      'Frontend cannot import @repo/db; communicate with backend via @repo/contracts and @/shared/api/http-client.',
   },
   {
     group: ['@repo/env/server'],
-    message: 'Frontend cannot import @repo/env/server; use @repo/env/client.',
+    message: 'Frontend cannot import @repo/env/server; use @repo/env/client instead.',
   },
   {
     group: ['node:*'],
     message: 'Browser code cannot import Node.js built-in modules.',
+  },
+  {
+    group: ['**/apps/server/*', '**/apps/server/**'],
+    message: 'Frontend cannot import apps/server internals; share types via @repo/contracts.',
   },
 ];
 
 const API_BASE_PATTERNS: RestrictedPattern[] = [
   {
     group: ['@repo/env/client'],
-    message: 'Backend cannot import @repo/env/client; use @repo/env/server.',
+    message: 'Backend cannot import @repo/env/client; use @repo/env/server instead.',
   },
   {
-    group: ['react', 'react-dom', 'react-router', '@tanstack/react-query', 'zustand'],
+    group: [
+      'react',
+      'react/*',
+      'react/**',
+      'react-dom',
+      'react-dom/*',
+      'react-dom/**',
+      'react-router',
+      'react-router/*',
+      'react-router/**',
+      '@tanstack/react-query',
+      '@tanstack/react-query/*',
+      '@tanstack/react-query/**',
+      'zustand',
+      'zustand/*',
+      'zustand/**',
+    ],
     message: 'Backend cannot depend on frontend UI/state libraries.',
+  },
+  {
+    group: ['**/apps/web/*', '**/apps/web/**'],
+    message: 'Backend cannot import apps/web internals; share types via @repo/contracts.',
   },
 ];
 
@@ -66,14 +91,19 @@ function crossFeaturePatterns(
     .filter((other) => other !== current)
     .map((other) => ({
       group: [
+        `**/features/${other}`,
         `**/features/${other}/*`,
         `**/features/${other}/**`,
+        `@/features/${other}`,
         `@/features/${other}/*`,
         `@/features/${other}/**`,
+        `../${other}`,
         `../${other}/*`,
         `../${other}/**`,
         `../../${other}/*`,
         `../../${other}/**`,
+        `../../../${other}/*`,
+        `../../../${other}/**`,
         ...allowedEntries.flatMap((entry) => [
           `!**/features/${other}/${entry}`,
           `!**/features/${other}/${entry}.ts`,
@@ -83,30 +113,100 @@ function crossFeaturePatterns(
           `!../${other}/${entry}.ts`,
           `!../../${other}/${entry}`,
           `!../../${other}/${entry}.ts`,
+          `!../../../${other}/${entry}`,
+          `!../../../${other}/${entry}.ts`,
         ]),
       ],
-      message: `${sideLabel} feature [${current}] cannot import internals of [${other}]; only ${allowedEntries.join(' / ')} is allowed.`,
+      message: `${sideLabel} feature [${current}] cannot import internals of [${other}]; import from @/features/${other}/${allowedEntries.join(' or @/features/' + other + '/')} instead.`,
     }));
 }
 
 /**
  * 构建基于 Rust 原生 Oxlint 的确定性导入边界围栏：
- * 1. 跨包层级隔离（web / api / contracts）
+ * 1. 跨包层级隔离（packages/*、apps/*、e2e/*）
  * 2. 动态扫描 apps/server 与 apps/web 下的 features/* 自动生成跨 Feature 隔离规则
- * 3. Feature 内部各层约束（routes、service、store、components、api）
+ * 3. Feature 内部各层约束（同时拦截相对路径与 @/features/<self>/* 别名）
  */
 export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
   const overrides: OxlintOverride[] = [
-    // contracts 为最底层共享契约，禁止依赖其他工作区内部包
+    // contracts 为最底层共享契约，禁止依赖其他工作区内部包或相对路径逃逸
     {
       files: ['packages/contracts/**'],
       rules: {
         'no-restricted-imports': makeRestrictedImportsRule({
           patterns: [
             {
-              group: ['@repo/*'],
+              group: ['@repo/*', '@repo/**', '../../*', '../../**', '**/packages/**', '**/apps/**'],
               message:
-                '@repo/contracts is the lowest shared layer and cannot import other workspace packages.',
+                '@repo/contracts is the lowest shared layer and cannot import other workspace packages or escape its package root; keep schemas self-contained with Zod.',
+            },
+          ],
+        }),
+      },
+    },
+    // db 底座严格领域无关，禁止反向依赖其他工作区包或业务框架
+    {
+      files: ['packages/db/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            {
+              group: [
+                '@repo/*',
+                '@repo/**',
+                '../../*',
+                '../../**',
+                '**/packages/**',
+                '**/apps/**',
+                'fastify',
+                'fastify/**',
+                '@fastify/**',
+                'react',
+                'react/**',
+              ],
+              message:
+                '@repo/db is a domain-free database foundation; place business table schemas inside apps/server/src/features/<name>/db/schema.ts.',
+            },
+          ],
+        }),
+      },
+    },
+    // env 校验层禁止反向依赖其他工作区包
+    {
+      files: ['packages/env/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            {
+              group: ['@repo/*', '@repo/**', '../../*', '../../**', '**/packages/**', '**/apps/**'],
+              message:
+                '@repo/env is a foundational env layer and cannot import other workspace packages or escape its package root.',
+            },
+          ],
+        }),
+      },
+    },
+    // E2E 浏览器集成测试必须黑盒运行，严禁导入业务源码或工作区内部包
+    {
+      files: ['e2e/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            {
+              group: [
+                '@repo/*',
+                '@repo/**',
+                '../apps/*',
+                '../apps/**',
+                '../packages/*',
+                '../packages/**',
+                '**/apps/*',
+                '**/apps/**',
+                '**/packages/*',
+                '**/packages/**',
+              ],
+              message:
+                'e2e/** must stay black-box over HTTP/browser boundaries; do not import workspace packages or app source code.',
             },
           ],
         }),
@@ -127,8 +227,21 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         'no-restricted-imports': makeRestrictedImportsRule({
           patterns: [
             {
-              group: ['@repo/db', '@repo/db/*', '@repo/env/server'],
-              message: '官网站点禁止导入后端数据库或服务端环境变量。',
+              group: [
+                '@repo/db',
+                '@repo/db/*',
+                '@repo/db/**',
+                '@repo/env/server',
+                '@repo/contracts',
+                '@repo/contracts/*',
+                '@repo/contracts/**',
+                '**/apps/web/*',
+                '**/apps/web/**',
+                '**/apps/server/*',
+                '**/apps/server/**',
+              ],
+              message:
+                'apps/website must remain decoupled from backend/app internals; keep docs and marketing pages self-contained.',
             },
           ],
         }),
@@ -142,6 +255,33 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
         }),
       },
     },
+    // 后端应用装配壳与全局插件：仅允许导入各 Feature 的 public.ts 公开入口
+    {
+      files: ['apps/server/src/app.ts', 'apps/server/src/main.ts', 'apps/server/src/plugins/**'],
+      rules: {
+        'no-restricted-imports': makeRestrictedImportsRule({
+          patterns: [
+            ...API_BASE_PATTERNS,
+            {
+              group: [
+                '**/features/*',
+                '**/features/*/*',
+                '**/features/*/**',
+                '@/features/*',
+                '@/features/*/*',
+                '@/features/*/**',
+                '!**/features/*/public',
+                '!**/features/*/public.ts',
+                '!@/features/*/public',
+                '!@/features/*/public.ts',
+              ],
+              message:
+                'Backend app shell and global plugins can only import @/features/*/public; do not bypass feature boundaries.',
+            },
+          ],
+        }),
+      },
+    },
     // 后端 shared 公共层必须严格领域无关，禁止反向依赖 features/
     {
       files: ['apps/server/src/shared/**'],
@@ -150,15 +290,22 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
           patterns: [
             ...API_BASE_PATTERNS,
             {
-              group: ['**/features/*', '**/features/**', '../features/*', '../features/**'],
+              group: [
+                '**/features/*',
+                '**/features/**',
+                '@/features/*',
+                '@/features/**',
+                '../features/*',
+                '../features/**',
+              ],
               message:
-                'apps/server/src/shared/** cannot import from features/; keep shared domain-free.',
+                'apps/server/src/shared/** cannot import from features/; keep shared domain-free and augment extension points from the owning feature.',
             },
           ],
         }),
       },
     },
-    // shared 全局公共层必须严格领域无关，禁止反向依赖 features/ 或 app/
+    // 前端 shared 全局公共层必须严格领域无关，禁止反向依赖 features/ 或 app/
     {
       files: ['apps/web/src/shared/**'],
       rules: {
@@ -198,6 +345,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
             ...WEB_BASE_PATTERNS,
             {
               group: [
+                '@tanstack/react-query/*',
                 '**/features/*',
                 '**/features/**',
                 '@/features/*',
@@ -207,9 +355,14 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
                 '@/app/*',
                 '@/app/**',
                 '**/shared/api/*',
+                '**/shared/api/**',
                 '@/shared/api/*',
+                '@/shared/api/**',
+                '../api/*',
+                '../api/**',
               ],
-              message: 'Global Zustand store cannot import features, app, or network client.',
+              message:
+                'Global Zustand store cannot import features, app, TanStack Query, or network client.',
             },
           ],
         }),
@@ -224,8 +377,10 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
             ...WEB_BASE_PATTERNS,
             {
               group: [
+                '**/features/*',
                 '**/features/*/*',
                 '**/features/*/**',
+                '@/features/*',
                 '@/features/*/*',
                 '@/features/*/**',
                 '!**/features/*/public',
@@ -238,7 +393,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
                 '!@/features/*/state.ts',
               ],
               message:
-                'apps/web/src/app/** is the composition shell; only import features/*/public.ts or state.ts.',
+                'apps/web/src/app/** is the composition shell; only import @/features/*/public or @/features/*/state.',
             },
           ],
         }),
@@ -246,7 +401,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
     },
   ];
 
-  // 后端 Feature 隔离与内部层级约束（routes / service）
+  // 后端 Feature 隔离与内部层级约束（routes / domain / policy / repo / service）
   const serverFeatures = listFeatures(path.join(rootDir, 'apps/server/src/features'));
   for (const feature of serverFeatures) {
     const crossPatterns = crossFeaturePatterns(feature, serverFeatures, ['public'], 'Backend');
@@ -274,14 +429,29 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
                 group: [
                   '@repo/db',
                   '@repo/db/*',
+                  '@repo/db/**',
                   './repo',
                   './repo.*',
                   '../repo',
                   '../repo.*',
+                  '../../repo',
+                  '../../repo.*',
+                  './repos/*',
+                  './repos/**',
+                  '../repos/*',
+                  '../repos/**',
                   './db/*',
+                  './db/**',
                   '../db/*',
+                  '../db/**',
+                  '../../db/**',
+                  `@/features/${feature}/repo`,
+                  `@/features/${feature}/repo.*`,
+                  `@/features/${feature}/repos/**`,
+                  `@/features/${feature}/db/**`,
                 ],
-                message: 'routes cannot access database or repo directly; call service.',
+                message:
+                  'routes cannot access database or repo directly; delegate persistence and orchestration to service.ts.',
               },
             ],
           }),
@@ -293,6 +463,8 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
           `apps/server/src/features/${feature}/domain/**`,
           `apps/server/src/features/${feature}/policy.ts`,
           `apps/server/src/features/${feature}/policies/**`,
+          `apps/server/src/features/${feature}/events.ts`,
+          `apps/server/src/features/${feature}/events/**`,
         ],
         rules: {
           'no-restricted-imports': makeRestrictedImportsRule({
@@ -300,12 +472,12 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               {
                 name: 'fastify',
                 message:
-                  'domain/policy must stay pure and framework-agnostic; do not import fastify.',
+                  'domain/policy/events must stay pure and framework-agnostic; do not import fastify.',
               },
               {
                 name: 'drizzle-orm',
                 message:
-                  'domain/policy must stay pure and persistence-agnostic; do not import drizzle-orm.',
+                  'domain/policy/events must stay pure and persistence-agnostic; do not import drizzle-orm.',
               },
             ],
             patterns: [
@@ -313,16 +485,37 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...crossPatterns,
               {
                 group: [
+                  'fastify/*',
+                  'fastify/**',
+                  '@fastify/*',
+                  '@fastify/**',
+                  'drizzle-orm/*',
+                  'drizzle-orm/**',
                   '@repo/db',
                   '@repo/db/*',
+                  '@repo/db/**',
                   './db/*',
+                  './db/**',
                   '../db/*',
+                  '../db/**',
+                  '../../db/**',
                   './repo',
                   './repo.*',
                   '../repo',
                   '../repo.*',
+                  '../../repo',
+                  '../../repo.*',
+                  './repos/*',
+                  './repos/**',
+                  '../repos/*',
+                  '../repos/**',
+                  `@/features/${feature}/db/**`,
+                  `@/features/${feature}/repo`,
+                  `@/features/${feature}/repo.*`,
+                  `@/features/${feature}/repos/**`,
                 ],
-                message: 'domain/policy cannot depend on database, schema, or repo.',
+                message:
+                  'domain/policy/events must remain pure and cannot depend on Fastify, Drizzle, database, schema, or repo.',
               },
             ],
           }),
@@ -345,9 +538,19 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...API_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['**/shared/errors', '**/shared/errors.*', '../../shared/errors*'],
+                group: [
+                  'fastify/*',
+                  'fastify/**',
+                  '@fastify/*',
+                  '@fastify/**',
+                  '**/shared/errors',
+                  '**/shared/errors.*',
+                  '@/shared/errors',
+                  '@/shared/errors.*',
+                  '../../shared/errors*',
+                ],
                 message:
-                  'repo should stay persistence-focused and not throw DomainError; decide errors in service/policy.',
+                  'repo must stay persistence-focused without Fastify or DomainError; decide domain errors in service.ts or policy.ts.',
               },
             ],
           }),
@@ -370,8 +573,20 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...API_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['./db/*', '../db/*'],
-                message: 'service cannot import db/schema directly; persist via repo.',
+                group: [
+                  'fastify/*',
+                  'fastify/**',
+                  '@fastify/*',
+                  '@fastify/**',
+                  './db/*',
+                  './db/**',
+                  '../db/*',
+                  '../db/**',
+                  '../../db/**',
+                  `@/features/${feature}/db/**`,
+                ],
+                message:
+                  'service cannot import Fastify or db/schema directly; persist via repo.ts and keep HTTP handling in routes.ts.',
               },
             ],
           }),
@@ -380,7 +595,7 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
     );
   }
 
-  // 前端 Feature 隔离与内部层级约束（store / components / api）
+  // 前端 Feature 隔离与内部层级约束（store / components / hooks / api）
   const webFeatures = listFeatures(path.join(rootDir, 'apps/web/src/features'));
   for (const feature of webFeatures) {
     const crossPatterns = crossFeaturePatterns(
@@ -417,9 +632,21 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...WEB_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['**/shared/api/*', '@/shared/api/*', './api/*', '../api/*'],
+                group: [
+                  '@tanstack/react-query/*',
+                  '**/shared/api/*',
+                  '**/shared/api/**',
+                  '@/shared/api/*',
+                  '@/shared/api/**',
+                  './api/*',
+                  './api/**',
+                  '../api/*',
+                  '../api/**',
+                  `@/features/${feature}/api/*`,
+                  `@/features/${feature}/api/**`,
+                ],
                 message:
-                  'Zustand store cannot perform network I/O; use api/queries.ts or api/mutations.ts.',
+                  'Zustand store cannot perform network I/O; move server reads/writes to api/queries.ts or api/mutations.ts.',
               },
             ],
           }),
@@ -441,12 +668,18 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...crossPatterns,
               {
                 group: [
+                  '@tanstack/react-query/*',
                   '**/shared/api/*',
+                  '**/shared/api/**',
                   '@/shared/api/*',
+                  '@/shared/api/**',
                   '../api/*',
                   '../api/**',
+                  '../../api/**',
                   './api/*',
                   './api/**',
+                  `@/features/${feature}/api/*`,
+                  `@/features/${feature}/api/**`,
                 ],
                 message:
                   'Components cannot import feature api/ or http-client directly; consume props or feature hooks/.',
@@ -463,8 +696,15 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...WEB_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['../components/*', '../components/**'],
-                message: 'Feature hooks must stay view-agnostic and cannot import components/.',
+                group: [
+                  '../components/*',
+                  '../components/**',
+                  '../../components/**',
+                  `@/features/${feature}/components/*`,
+                  `@/features/${feature}/components/**`,
+                ],
+                message:
+                  'Feature hooks must stay view-agnostic and cannot import components/; expose flat view-model data and actions instead.',
               },
             ],
           }),
@@ -478,8 +718,27 @@ export function buildBoundaryOverrides(rootDir: string): OxlintOverride[] {
               ...WEB_BASE_PATTERNS,
               ...crossPatterns,
               {
-                group: ['../store', '../store.*', '../stores/*', '../stores/**', '../components/*'],
-                message: 'Feature api layer cannot import UI Zustand store or components.',
+                group: [
+                  '../store',
+                  '../store.*',
+                  '../../store',
+                  '../../store.*',
+                  '../stores/*',
+                  '../stores/**',
+                  '../../stores/*',
+                  '../../stores/**',
+                  '../components/*',
+                  '../components/**',
+                  '../../components/*',
+                  '../../components/**',
+                  `@/features/${feature}/store`,
+                  `@/features/${feature}/store.*`,
+                  `@/features/${feature}/stores/**`,
+                  `@/features/${feature}/components/*`,
+                  `@/features/${feature}/components/**`,
+                ],
+                message:
+                  'Feature api layer cannot import UI Zustand store or components; bridge them inside hooks/.',
               },
             ],
           }),

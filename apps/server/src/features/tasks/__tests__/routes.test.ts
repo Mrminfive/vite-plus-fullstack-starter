@@ -1,32 +1,26 @@
-import { createPgliteHandle } from '@repo/db/client';
 import { outboxEventsTable } from '@repo/db/outbox';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
-import { buildApp } from '../../../app';
-import { DEMO_USERS, seedDemoUsers } from '../../auth/public';
+import { buildApp } from '@/app';
+import { DEMO_USERS } from '@/features/auth/public';
+import { createTestApp, type TestAppContext } from '@/test/create-test-app';
 
 describe('Tasks vertical slice (/api/v1/tasks)', () => {
-  let dbHandle: Awaited<ReturnType<typeof createPgliteHandle>>;
-  let app: Awaited<ReturnType<typeof buildApp>>;
+  let ctx: TestAppContext;
 
   beforeAll(async () => {
-    dbHandle = await createPgliteHandle();
-    await dbHandle.migrate();
-    await seedDemoUsers(dbHandle.db);
-    app = await buildApp({ dbHandle, logger: false, rateLimitMax: 0 });
-    await app.ready();
+    ctx = await createTestApp({ rateLimitMax: 0 });
   });
 
   beforeEach(async () => {
-    await dbHandle.executeRaw('TRUNCATE TABLE tasks.items, shared.outbox_events;');
+    await ctx.dbHandle.executeRaw('TRUNCATE TABLE tasks.items, shared.outbox_events;');
   });
 
   afterAll(async () => {
-    await app.close();
-    await dbHandle.close();
+    await ctx.cleanup();
   });
 
   it('rejects unauthenticated write requests with canonical 401 ApiError and echoes x-request-id', async () => {
-    const res = await app.inject({
+    const res = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
       headers: { 'x-request-id': 'trace-unauth-1' },
@@ -45,7 +39,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     const aliceHeaders = { 'x-demo-user-id': DEMO_USERS.alice.id };
     const bobHeaders = { 'x-demo-user-id': DEMO_USERS.bob.id };
 
-    const createRes = await app.inject({
+    const createRes = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
       headers: {
@@ -65,7 +59,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(created.createdByName).toBe(DEMO_USERS.alice.name);
 
     // 同一用户相同 key + 相同载荷重试：返回 200，不重复写 Outbox
-    const retryRes = await app.inject({
+    const retryRes = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
       headers: aliceHeaders,
@@ -79,7 +73,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(retryRes.json().id).toBe(created.id);
 
     // 同键异参返回 409 CONFLICT
-    const conflictRes = await app.inject({
+    const conflictRes = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
       headers: { ...aliceHeaders, 'idempotency-key': 'idem-task-1' },
@@ -95,7 +89,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     });
 
     // 不同用户（Bob）使用相同 idempotencyKey：互不干扰
-    const bobCreateRes = await app.inject({
+    const bobCreateRes = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
       headers: { ...bobHeaders, 'idempotency-key': 'idem-task-1' },
@@ -109,7 +103,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(bobCreated.id).not.toBe(created.id);
 
     // 验证 AsyncLocalStorage 自动将 requestId 与 actorId 注入 Outbox 事件
-    const eventsAfterCreate = await dbHandle.db.select().from(outboxEventsTable);
+    const eventsAfterCreate = await ctx.dbHandle.db.select().from(outboxEventsTable);
     expect(eventsAfterCreate).toHaveLength(2);
     expect(eventsAfterCreate[0]).toMatchObject({
       eventType: 'tasks.created',
@@ -119,7 +113,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     });
 
     // 验证有界分页契约（total 返回真实匹配总数，hasMore 正确计算）
-    const page1 = await app.inject({ method: 'GET', url: '/api/v1/tasks?limit=1&offset=0' });
+    const page1 = await ctx.app.inject({ method: 'GET', url: '/api/v1/tasks?limit=1&offset=0' });
     expect(page1.statusCode).toBe(200);
     expect(page1.json()).toMatchObject({
       total: 2,
@@ -129,7 +123,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     });
     expect(page1.json().items).toHaveLength(1);
 
-    const page2 = await app.inject({ method: 'GET', url: '/api/v1/tasks?limit=1&offset=1' });
+    const page2 = await ctx.app.inject({ method: 'GET', url: '/api/v1/tasks?limit=1&offset=1' });
     expect(page2.statusCode).toBe(200);
     expect(page2.json()).toMatchObject({
       total: 2,
@@ -139,7 +133,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     });
 
     // 验证领域授权策略：Bob（Member）禁止修改或删除 Alice 的任务（403 FORBIDDEN）
-    const bobForbiddenPatch = await app.inject({
+    const bobForbiddenPatch = await ctx.app.inject({
       method: 'PATCH',
       url: `/api/v1/tasks/${created.id}`,
       headers: bobHeaders,
@@ -148,7 +142,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(bobForbiddenPatch.statusCode).toBe(403);
     expect(bobForbiddenPatch.json()).toMatchObject({ code: 'FORBIDDEN' });
 
-    const bobForbiddenDelete = await app.inject({
+    const bobForbiddenDelete = await ctx.app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${created.id}`,
       headers: bobHeaders,
@@ -156,7 +150,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(bobForbiddenDelete.statusCode).toBe(403);
 
     // Alice（Admin）可变更自身任务并也可管理 Bob 的任务
-    const patchRes = await app.inject({
+    const patchRes = await ctx.app.inject({
       method: 'PATCH',
       url: `/api/v1/tasks/${created.id}`,
       headers: aliceHeaders,
@@ -166,7 +160,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(patchRes.json().status).toBe('done');
 
     // 对已 done 任务重复提交不产生重复 tasks.completed
-    const repeatDoneRes = await app.inject({
+    const repeatDoneRes = await ctx.app.inject({
       method: 'PATCH',
       url: `/api/v1/tasks/${created.id}`,
       headers: aliceHeaders,
@@ -175,7 +169,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(repeatDoneRes.statusCode).toBe(200);
 
     // Admin 删除 Bob 的任务（验证管理员权限）
-    const adminDeleteBobTask = await app.inject({
+    const adminDeleteBobTask = await ctx.app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${bobCreated.id}`,
       headers: aliceHeaders,
@@ -183,14 +177,14 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     expect(adminDeleteBobTask.statusCode).toBe(204);
 
     // 删除自身任务，重复删除返回 404
-    const delRes = await app.inject({
+    const delRes = await ctx.app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${created.id}`,
       headers: aliceHeaders,
     });
     expect(delRes.statusCode).toBe(204);
 
-    const eventsAfterDelete = await dbHandle.db.select().from(outboxEventsTable);
+    const eventsAfterDelete = await ctx.dbHandle.db.select().from(outboxEventsTable);
     expect(eventsAfterDelete.map((e) => e.eventType)).toEqual([
       'tasks.created',
       'tasks.created',
@@ -199,7 +193,7 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
       'tasks.deleted',
     ]);
 
-    const missingRes = await app.inject({
+    const missingRes = await ctx.app.inject({
       method: 'DELETE',
       url: `/api/v1/tasks/${created.id}`,
       headers: aliceHeaders,
@@ -211,22 +205,42 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     });
   });
 
-  it('returns canonical 400 ApiError on invalid body', async () => {
-    const res = await app.inject({
+  it('returns canonical 400 ApiError on invalid body or invalid query params, and 404 envelope on unknown route', async () => {
+    const bodyRes = await ctx.app.inject({
       method: 'POST',
       url: '/api/v1/tasks',
       headers: { 'x-demo-user-id': DEMO_USERS.alice.id },
       payload: { title: '   ' },
     });
-    expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({
+    expect(bodyRes.statusCode).toBe(400);
+    expect(bodyRes.json()).toMatchObject({
       code: 'VALIDATION_ERROR',
+      requestId: expect.any(String),
+    });
+
+    const queryRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/v1/tasks?limit=999&status=invalid',
+    });
+    expect(queryRes.statusCode).toBe(400);
+    expect(queryRes.json()).toMatchObject({
+      code: 'VALIDATION_ERROR',
+      requestId: expect.any(String),
+    });
+
+    const unknownRes = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/v1/does-not-exist',
+    });
+    expect(unknownRes.statusCode).toBe(404);
+    expect(unknownRes.json()).toMatchObject({
+      code: 'NOT_FOUND',
       requestId: expect.any(String),
     });
   });
 
   it('enforces rate limit with canonical 429 ApiError envelope', async () => {
-    const limitedApp = await buildApp({ dbHandle, logger: false, rateLimitMax: 2 });
+    const limitedApp = await buildApp({ dbHandle: ctx.dbHandle, logger: false, rateLimitMax: 2 });
     await limitedApp.ready();
 
     try {
@@ -247,13 +261,14 @@ describe('Tasks vertical slice (/api/v1/tasks)', () => {
     }
   });
 
-  it('exposes valid OpenAPI JSON endpoint for all mounted features', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/v1/openapi.json' });
+  it('exposes valid OpenAPI JSON endpoint for all mounted features without listing itself', async () => {
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/v1/openapi.json' });
     expect(res.statusCode).toBe(200);
     const spec = res.json();
     expect(spec.paths?.['/api/v1/health/live']).toBeDefined();
     expect(spec.paths?.['/api/v1/health/ready']).toBeDefined();
     expect(spec.paths?.['/api/v1/auth/session']).toBeDefined();
     expect(spec.paths?.['/api/v1/tasks/']).toBeDefined();
+    expect(spec.paths?.['/api/v1/openapi.json']).toBeUndefined();
   });
 });

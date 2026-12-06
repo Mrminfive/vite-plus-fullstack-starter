@@ -17,7 +17,9 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "openapi:export": "vpx apps/server/scripts/export-openapi.ts",
+    "openapi:export": "vpx --tsconfig apps/server/tsconfig.json apps/server/scripts/export-openapi.ts",
+    "openapi:check": "vpx --tsconfig apps/server/tsconfig.json apps/server/scripts/export-openapi.ts --check",
+    "test:boundaries": "vp test run tooling/lint/__tests__/boundaries.test.ts",
     "test:e2e": "vp run e2e",
     "test:e2e:install": "vp exec playwright install chromium"
   },

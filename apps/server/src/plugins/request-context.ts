@@ -1,5 +1,5 @@
 import fp from 'fastify-plugin';
-import { runWithRequestContext } from '../shared/context';
+import { runWithRequestContext } from '@/shared/context';
 
 /**
  * 全局请求上下文插件：

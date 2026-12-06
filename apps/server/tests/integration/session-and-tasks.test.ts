@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
-import { DEMO_USERS } from '../../src/features/auth/public';
-import { createTestApp, type TestAppContext } from '../../src/test/create-test-app';
+import { DEMO_USERS } from '@/features/auth/public';
+import { createTestApp, type TestAppContext } from '@/test/create-test-app';
 
 function extractCookiePair(setCookieHeader: string | string[] | undefined): string {
   const raw = Array.isArray(setCookieHeader) ? setCookieHeader[0] : setCookieHeader;

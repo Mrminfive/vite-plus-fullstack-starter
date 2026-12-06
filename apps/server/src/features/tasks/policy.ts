@@ -1,5 +1,5 @@
 import type { UserSummary } from '@repo/contracts/auth';
-import { DomainError } from '../../shared/errors';
+import { DomainError } from '@/shared/errors';
 import type { TaskEntity } from './domain';
 
 /**

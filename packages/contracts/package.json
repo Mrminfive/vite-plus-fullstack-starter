@@ -4,10 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./auth": "./src/auth.ts",
-    "./errors": "./src/errors.ts",
-    "./health": "./src/health.ts",
-    "./tasks": "./src/tasks.ts"
+    "./__tests__/*": null,
+    "./*": "./src/*.ts"
   },
   "scripts": {
     "test": "vp test run"

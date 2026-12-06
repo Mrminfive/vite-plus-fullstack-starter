@@ -1,11 +1,23 @@
 import { createPgliteHandle } from '@repo/db/client';
 import { outboxEventsTable } from '@repo/db/outbox';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
-import { runWithRequestContext } from '../../context';
+import { runWithRequestContext } from '@/shared/context';
 import { createOutboxRelay, type OutboxDispatchEnvelope } from '../outbox-relay';
-import { recordDomainEvent } from '../registry';
+import { type BaseDomainEvent, recordDomainEvent } from '../registry';
 
 const ACTOR_ID = '00000000-0000-4000-8000-000000000001';
+
+/**
+ * 使用与具体业务 Feature 无关的测试事件契约，确保即使删除业务示例域，Outbox 底座测试依然独立可运行。
+ */
+interface TestEventMap {
+  'test.created': BaseDomainEvent<
+    'test.created',
+    { readonly entityId: string; readonly label: string }
+  >;
+  'test.failed': BaseDomainEvent<'test.failed', { readonly entityId: string }>;
+  'test.ignored': BaseDomainEvent<'test.ignored', { readonly entityId: string }>;
+}
 
 describe('OutboxRelay (FOR UPDATE SKIP LOCKED + ALS context propagation + retry backoff)', () => {
   let dbHandle: Awaited<ReturnType<typeof createPgliteHandle>>;
@@ -31,23 +43,22 @@ describe('OutboxRelay (FOR UPDATE SKIP LOCKED + ALS context propagation + retry 
       },
       async () => {
         await dbHandle.uow.run(async (tx) => {
-          await recordDomainEvent(tx, {
-            eventType: 'tasks.created',
+          await recordDomainEvent<TestEventMap['test.created']>(tx, {
+            eventType: 'test.created',
             eventVersion: 1,
-            aggregateId: 'task-1',
+            aggregateId: 'entity-1',
             payload: {
-              taskId: 'task-1',
-              title: 'Verify Outbox Relay',
-              createdByUserId: ACTOR_ID,
+              entityId: 'entity-1',
+              label: 'Verify Outbox Relay',
             },
           });
         });
       },
     );
 
-    const received: OutboxDispatchEnvelope<'tasks.created'>[] = [];
-    const relay = createOutboxRelay(dbHandle.uow);
-    relay.subscribe('tasks.created', (envelope) => {
+    const received: OutboxDispatchEnvelope<'test.created', TestEventMap>[] = [];
+    const relay = createOutboxRelay<TestEventMap>(dbHandle.uow);
+    relay.subscribe('test.created', (envelope) => {
       received.push(envelope);
     });
 
@@ -58,9 +69,9 @@ describe('OutboxRelay (FOR UPDATE SKIP LOCKED + ALS context propagation + retry 
       requestId: 'req-als-trace-1',
       actorId: ACTOR_ID,
       event: {
-        eventType: 'tasks.created',
+        eventType: 'test.created',
         eventVersion: 1,
-        aggregateId: 'task-1',
+        aggregateId: 'entity-1',
       },
     });
 
@@ -76,16 +87,16 @@ describe('OutboxRelay (FOR UPDATE SKIP LOCKED + ALS context propagation + retry 
 
   it('records lastError and schedules exponential backoff when subscriber throws', async () => {
     await dbHandle.uow.run(async (tx) => {
-      await recordDomainEvent(tx, {
-        eventType: 'tasks.completed',
+      await recordDomainEvent<TestEventMap['test.failed']>(tx, {
+        eventType: 'test.failed',
         eventVersion: 1,
-        aggregateId: 'task-2',
-        payload: { taskId: 'task-2', title: 'Failing handler test' },
+        aggregateId: 'entity-2',
+        payload: { entityId: 'entity-2' },
       });
     });
 
-    const relay = createOutboxRelay(dbHandle.uow);
-    relay.subscribe('tasks.completed', () => {
+    const relay = createOutboxRelay<TestEventMap>(dbHandle.uow);
+    relay.subscribe('test.failed', () => {
       throw new Error('Downstream webhook timeout');
     });
 
@@ -102,16 +113,16 @@ describe('OutboxRelay (FOR UPDATE SKIP LOCKED + ALS context propagation + retry 
 
   it('leaves unsubscribed event types untouched instead of silently marking them processed', async () => {
     await dbHandle.uow.run(async (tx) => {
-      await recordDomainEvent(tx, {
-        eventType: 'tasks.deleted',
+      await recordDomainEvent<TestEventMap['test.ignored']>(tx, {
+        eventType: 'test.ignored',
         eventVersion: 1,
-        aggregateId: 'task-3',
-        payload: { taskId: 'task-3', title: 'Unsubscribed event' },
+        aggregateId: 'entity-3',
+        payload: { entityId: 'entity-3' },
       });
     });
 
-    const relay = createOutboxRelay(dbHandle.uow);
-    relay.subscribe('tasks.created', () => undefined);
+    const relay = createOutboxRelay<TestEventMap>(dbHandle.uow);
+    relay.subscribe('test.created', () => undefined);
 
     const result = await relay.drainOnce();
     expect(result).toEqual({ processed: 0, failed: 0 });

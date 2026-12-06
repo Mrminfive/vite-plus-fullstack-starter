@@ -1,52 +1,49 @@
 import type { DbExecutor } from '@repo/db/client';
 import { appendOutboxEvent } from '@repo/db/outbox';
-import { getRequestContext } from '../context';
+import { getRequestContext } from '@/shared/context';
 
-export interface TaskCreatedEvent {
-  readonly eventType: 'tasks.created';
-  readonly eventVersion: 1;
+export interface BaseDomainEvent<
+  TType extends string = string,
+  TPayload extends Record<string, unknown> = Record<string, unknown>,
+> {
+  readonly eventType: TType;
+  readonly eventVersion: number;
   readonly aggregateId: string;
-  readonly payload: {
-    readonly taskId: string;
-    readonly title: string;
-    readonly createdByUserId: string;
-  };
-}
-
-export interface TaskCompletedEvent {
-  readonly eventType: 'tasks.completed';
-  readonly eventVersion: 1;
-  readonly aggregateId: string;
-  readonly payload: {
-    readonly taskId: string;
-    readonly title: string;
-  };
-}
-
-export interface TaskDeletedEvent {
-  readonly eventType: 'tasks.deleted';
-  readonly eventVersion: 1;
-  readonly aggregateId: string;
-  readonly payload: {
-    readonly taskId: string;
-    readonly title: string;
-  };
+  readonly payload: TPayload;
 }
 
 /**
- * 全仓强类型领域事件联合契约：
- * 所有写入 shared.outbox_events 的事件必须在此注册，变更字段时编译期联动校验生产与消费两端。
+ * 领域事件类型扩展点（TypeScript Module Augmentation）：
+ * 各业务 Feature 在自身 `events.ts` 中通过 `declare module '@/shared/events/registry'` 注册事件，
+ * 保持 `shared/` 严格领域无关，并消除多 Agent 并行新增 Feature 时的全局注册表冲突。
  */
-export type DomainEvent = TaskCreatedEvent | TaskCompletedEvent | TaskDeletedEvent;
+export interface DomainEventMap {}
 
-export type DomainEventType = DomainEvent['eventType'];
+export type EventMapKeys<TMap> = keyof TMap extends never ? string : Extract<keyof TMap, string>;
 
-export type DomainEventByType<T extends DomainEventType> = Extract<DomainEvent, { eventType: T }>;
+export type EventFromMap<
+  TMap,
+  TType extends EventMapKeys<TMap> = EventMapKeys<TMap>,
+> = keyof TMap extends never
+  ? BaseDomainEvent<TType>
+  : TType extends keyof TMap
+    ? TMap[TType] extends BaseDomainEvent
+      ? TMap[TType]
+      : never
+    : never;
+
+export type DomainEventType = EventMapKeys<DomainEventMap>;
+export type DomainEvent = EventFromMap<DomainEventMap>;
+export type DomainEventByType<T extends DomainEventType> = EventFromMap<DomainEventMap, T>;
 
 /**
  * 在当前事务内追加强类型领域事件，并自动附带 AsyncLocalStorage 中的 requestId 与 actorId。
+ * 使用 NoInfer 锁定默认 DomainEvent 校验，避免未显式传参时任意对象绕过 DomainEventMap 约束。
  */
-export async function recordDomainEvent(tx: DbExecutor, event: DomainEvent): Promise<void> {
+export async function recordDomainEvent<TEvent extends BaseDomainEvent = DomainEvent>(
+  tx: DbExecutor,
+  event: NoInfer<TEvent>,
+): Promise<void> {
   const ctx = getRequestContext();
   await appendOutboxEvent(tx, {
     eventType: event.eventType,

@@ -4,7 +4,7 @@ import {
   type TaskListSearch,
 } from '@repo/contracts/tasks';
 import { queryOptions } from '@tanstack/react-query';
-import { httpClient } from '../../../shared/api/http-client';
+import { httpClient } from '@/shared/api/http-client';
 
 export const tasksKeys = {
   all: ['tasks'] as const,

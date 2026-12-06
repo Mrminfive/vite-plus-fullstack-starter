@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ApiErrorSchema } from '../errors';
-import { CreateTaskBodySchema, TaskListSearchSchema } from '../tasks';
+import { CreateTaskBodySchema, TaskListQuerySchema, TaskListSearchSchema } from '../tasks';
 
 describe('shared contracts parsing and fallback guarantees', () => {
   it('degrades invalid URL search parameters safely to undefined', () => {
@@ -30,6 +30,25 @@ describe('shared contracts parsing and fallback guarantees', () => {
       q: 'release',
       limit: 25,
       offset: 10,
+    });
+  });
+
+  it('strictly rejects invalid API query parameters instead of silently falling back', () => {
+    expect(TaskListQuerySchema.safeParse({ status: 'invalid_status' }).success).toBe(false);
+    expect(TaskListQuerySchema.safeParse({ limit: '999' }).success).toBe(false);
+    expect(TaskListQuerySchema.safeParse({ offset: '-1' }).success).toBe(false);
+    expect(
+      TaskListQuerySchema.parse({
+        status: 'todo',
+        q: '  strict  ',
+        limit: '10',
+        offset: '0',
+      }),
+    ).toEqual({
+      status: 'todo',
+      q: 'strict',
+      limit: 10,
+      offset: 0,
     });
   });
 

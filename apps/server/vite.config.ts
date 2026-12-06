@@ -1,9 +1,12 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite-plus';
 
 interface ApiPackageJson {
   dependencies?: Record<string, string>;
 }
+
+const SRC_DIR = path.resolve(import.meta.dirname, 'src');
 
 const pkg = JSON.parse(
   fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -15,6 +18,11 @@ const externalRuntimeDeps = Object.keys(pkg.dependencies ?? {})
   .map((name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:/|$)`));
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@': SRC_DIR,
+    },
+  },
   pack: {
     entry: ['src/main.ts'],
     format: 'esm',
@@ -22,6 +30,9 @@ export default defineConfig({
     target: 'node24',
     clean: true,
     dts: false,
+    alias: {
+      '@': SRC_DIR,
+    },
     deps: {
       // 将内部工作区源码包内联打进 dist，外部运行时与日志 Worker 保持外部化
       alwaysBundle: [/^@repo\//],

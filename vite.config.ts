@@ -60,7 +60,7 @@ export default defineConfig({
           'apps/server/**',
           'packages/db/**',
           'packages/env/src/server.ts',
-          'tooling/scripts/**',
+          'tooling/**',
           'apps/website/tests/**',
           'e2e/**',
         ],
@@ -82,6 +82,11 @@ export default defineConfig({
     '*': 'vp check --fix',
   },
 
+  test: {
+    environment: 'node',
+    include: ['tooling/**/*.test.ts'],
+  },
+
   run: {
     enablePrePostScripts: false,
     cache: {
@@ -97,8 +102,16 @@ export default defineConfig({
         command: 'vp check',
         cache: false,
       },
+      boundaries: {
+        command: 'vp test run tooling/lint/__tests__/boundaries.test.ts',
+        cache: false,
+      },
+      'openapi-check': {
+        command: 'pnpm openapi:check',
+        cache: false,
+      },
       verify: {
-        command: 'vp run -r test',
+        command: 'pnpm test:boundaries && pnpm openapi:check && vp run -r test',
         dependsOn: ['check', '@repo/web#build', '@repo/website#build', '@repo/server#build'],
         cache: false,
       },

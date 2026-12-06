@@ -4,15 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { HomePage, RootLayout } from '../../src/app/layout';
-import { createTasksRoutes } from '../../src/features/tasks/public';
-import { RouteErrorFallback } from '../../src/shared/components/route-error-fallback';
+import { createAppRoutes } from '@/app/router';
 import {
   createMockApiHandlers,
   createMockApiState,
   MOCK_USERS,
   type MockApiState,
-} from '../../src/test/mock-api';
+} from '@/test/mock-api';
 
 const apiState: MockApiState = createMockApiState(null);
 const server = setupServer(...createMockApiHandlers(apiState));
@@ -32,17 +30,9 @@ describe('Frontend app-level integration: RootLayout + UserSwitcher + HealthBadg
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    const router = createMemoryRouter(
-      [
-        {
-          path: '/',
-          Component: RootLayout,
-          ErrorBoundary: RouteErrorFallback,
-          children: [{ index: true, Component: HomePage }, ...createTasksRoutes(queryClient)],
-        },
-      ],
-      { initialEntries: ['/tasks'] },
-    );
+    const router = createMemoryRouter(createAppRoutes(queryClient), {
+      initialEntries: ['/tasks'],
+    });
 
     render(
       <QueryClientProvider client={queryClient}>

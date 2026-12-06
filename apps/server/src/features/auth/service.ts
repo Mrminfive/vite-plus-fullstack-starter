@@ -1,5 +1,5 @@
 import type { AuthSessionResponse, UserSummary } from '@repo/contracts/auth';
-import { DomainError } from '../../shared/errors';
+import { DomainError } from '@/shared/errors';
 import type { AuthRepo } from './repo';
 
 export interface AuthService {

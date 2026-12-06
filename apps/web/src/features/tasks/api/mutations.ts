@@ -6,7 +6,7 @@ import {
   type UpdateTaskBody,
 } from '@repo/contracts/tasks';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { httpClient } from '../../../shared/api/http-client';
+import { httpClient } from '@/shared/api/http-client';
 import { tasksKeys } from './queries';
 
 export function useCreateTaskMutation() {

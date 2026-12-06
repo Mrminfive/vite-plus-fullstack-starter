@@ -9,9 +9,9 @@ import {
   CardTitle,
 } from '@/shared/components/ui/card';
 import { cn } from '@/shared/utils/cn';
-import { UserSwitcher } from '../features/auth/public';
-import { HealthBadge } from '../features/health/public';
-import { useSelectedTaskCount } from '../features/tasks/state';
+import { UserSwitcher } from '@/features/auth/public';
+import { HealthBadge } from '@/features/health/public';
+import { useSelectedTaskCount } from '@/features/tasks/state';
 
 export function RootLayout() {
   const selectedTaskCount = useSelectedTaskCount();

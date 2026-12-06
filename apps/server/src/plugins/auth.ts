@@ -2,9 +2,9 @@ import type { UserSummary } from '@repo/contracts/auth';
 import type { FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import { z } from 'zod';
-import { DEMO_SESSION_COOKIE, type AuthFacade } from '../features/auth/public';
-import { setRequestActor } from '../shared/context';
-import { DomainError } from '../shared/errors';
+import { DEMO_SESSION_COOKIE, type AuthFacade } from '@/features/auth/public';
+import { setRequestActor } from '@/shared/context';
+import { DomainError } from '@/shared/errors';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -24,7 +24,11 @@ function readCookie(cookieHeader: string | undefined, name: string): string | un
   for (const part of cookieHeader.split(';')) {
     const [rawKey, ...rawVal] = part.trim().split('=');
     if (rawKey === name) {
-      return decodeURIComponent(rawVal.join('='));
+      try {
+        return decodeURIComponent(rawVal.join('='));
+      } catch {
+        return undefined;
+      }
     }
   }
   return undefined;

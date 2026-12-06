@@ -1,24 +1,21 @@
-import { createPgliteHandle, type DatabaseHandle } from '@repo/db/client';
+import type { DatabaseHandle } from '@repo/db/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { buildApp } from '../../../app';
+import { buildApp } from '@/app';
+import { createTestApp, type TestAppContext } from '@/test/create-test-app';
 
 describe('Health probes (/api/v1/health, /live, /ready)', () => {
-  let dbHandle: Awaited<ReturnType<typeof createPgliteHandle>>;
-  let app: Awaited<ReturnType<typeof buildApp>>;
+  let ctx: TestAppContext;
 
   beforeAll(async () => {
-    dbHandle = await createPgliteHandle();
-    app = await buildApp({ dbHandle, logger: false, rateLimitMax: 0 });
-    await app.ready();
+    ctx = await createTestApp({ seedUsers: false, rateLimitMax: 0 });
   });
 
   afterAll(async () => {
-    await app.close();
-    await dbHandle.close();
+    await ctx.cleanup();
   });
 
   it('returns 200 for liveness, readiness, and root health endpoints when DB is healthy', async () => {
-    const liveRes = await app.inject({ method: 'GET', url: '/api/v1/health/live' });
+    const liveRes = await ctx.app.inject({ method: 'GET', url: '/api/v1/health/live' });
     expect(liveRes.statusCode).toBe(200);
     expect(liveRes.json()).toMatchObject({
       status: 'ok',
@@ -26,7 +23,7 @@ describe('Health probes (/api/v1/health, /live, /ready)', () => {
     });
 
     for (const url of ['/api/v1/health/ready', '/api/v1/health']) {
-      const res = await app.inject({ method: 'GET', url });
+      const res = await ctx.app.inject({ method: 'GET', url });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({
         status: 'ok',
@@ -38,7 +35,7 @@ describe('Health probes (/api/v1/health, /live, /ready)', () => {
 
   it('keeps /live healthy while failing /ready and / with 503 when DB probe fails', async () => {
     const brokenHandle: DatabaseHandle = {
-      ...dbHandle,
+      ...ctx.dbHandle,
       ping: async () => {
         throw new Error('connection refused');
       },

@@ -1,6 +1,6 @@
 import type { UserSummary } from '@repo/contracts/auth';
 import { describe, expect, it } from 'vite-plus/test';
-import { DomainError } from '../../../shared/errors';
+import { DomainError } from '@/shared/errors';
 import {
   computeCreatePayloadHash,
   decideUpdateEvents,

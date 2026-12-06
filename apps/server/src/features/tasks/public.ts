@@ -1,6 +1,6 @@
 import type { PgDb, UnitOfWork } from '@repo/db/client';
 import type { FastifyPluginAsync } from 'fastify';
-import type { AuthFacade } from '../auth/public';
+import type { AuthFacade } from '@/features/auth/public';
 import { createTasksRepo } from './repo';
 import { tasksRoutes } from './routes';
 import { createTasksService } from './service';
@@ -22,6 +22,14 @@ export const tasksFeaturePlugin: FastifyPluginAsync<TasksFeatureOptions> = async
   });
   await app.register(tasksRoutes, { service });
 };
+
+export {
+  TASK_EVENT_TYPES,
+  type TaskCompletedEvent,
+  type TaskCreatedEvent,
+  type TaskDeletedEvent,
+  type TaskDomainEvent,
+} from './events';
 
 /**
  * 供其他后端 Feature 进程内调用的 Facade（禁止跨 Feature 导入 db/schema.ts）。

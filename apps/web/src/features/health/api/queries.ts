@@ -1,6 +1,6 @@
 import { HealthResponseSchema } from '@repo/contracts/health';
 import { queryOptions } from '@tanstack/react-query';
-import { httpClient } from '../../../shared/api/http-client';
+import { httpClient } from '@/shared/api/http-client';
 
 export const healthKeys = {
   all: ['health'] as const,

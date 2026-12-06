@@ -7,9 +7,9 @@ import type {
   UpdateTaskBody,
 } from '@repo/contracts/tasks';
 import type { UnitOfWork } from '@repo/db/client';
-import { DomainError } from '../../shared/errors';
-import { recordDomainEvent } from '../../shared/events/registry';
-import type { AuthFacade } from '../auth/public';
+import type { AuthFacade } from '@/features/auth/public';
+import { DomainError } from '@/shared/errors';
+import { recordDomainEvent } from '@/shared/events/registry';
 import {
   computeCreatePayloadHash,
   createTaskCreatedEvent,

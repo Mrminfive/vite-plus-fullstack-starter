@@ -1,19 +1,19 @@
 import type { UnitOfWork } from '@repo/db/client';
 import { outboxEventsTable, type OutboxEventRow } from '@repo/db/outbox';
 import { and, asc, eq, inArray, isNull, lte } from 'drizzle-orm';
-import type { DomainEvent, DomainEventByType, DomainEventType } from './registry';
+import type { BaseDomainEvent, DomainEventMap, EventFromMap, EventMapKeys } from './registry';
 
-export interface OutboxDispatchEnvelope<T extends DomainEventType = DomainEventType> {
+export interface OutboxDispatchEnvelope<TType extends EventMapKeys<TMap>, TMap = DomainEventMap> {
   readonly id: string;
-  readonly event: DomainEventByType<T>;
+  readonly event: EventFromMap<TMap, TType>;
   readonly requestId: string | null;
   readonly actorId: string | null;
   readonly retryCount: number;
   readonly createdAt: Date;
 }
 
-export type OutboxEventHandler<T extends DomainEventType> = (
-  envelope: OutboxDispatchEnvelope<T>,
+export type OutboxEventHandler<TType extends EventMapKeys<TMap>, TMap = DomainEventMap> = (
+  envelope: OutboxDispatchEnvelope<TType, TMap>,
 ) => Promise<void> | void;
 
 export interface OutboxRelayLogger {
@@ -27,8 +27,11 @@ export interface OutboxDrainResult {
   failed: number;
 }
 
-export interface OutboxRelay {
-  subscribe<T extends DomainEventType>(eventType: T, handler: OutboxEventHandler<T>): void;
+export interface OutboxRelay<TMap = DomainEventMap> {
+  subscribe<TType extends EventMapKeys<TMap>>(
+    eventType: TType,
+    handler: OutboxEventHandler<TType, TMap>,
+  ): void;
   drainOnce(batchSize?: number): Promise<OutboxDrainResult>;
   start(intervalMs: number): void;
   stop(): Promise<void>;
@@ -41,7 +44,7 @@ function computeBackoffMs(nextRetryCount: number): number {
   return Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** Math.min(nextRetryCount, 10));
 }
 
-function toEnvelope(row: OutboxEventRow): OutboxDispatchEnvelope {
+function toEnvelope<TMap>(row: OutboxEventRow): OutboxDispatchEnvelope<EventMapKeys<TMap>, TMap> {
   return {
     id: row.id,
     event: {
@@ -49,7 +52,7 @@ function toEnvelope(row: OutboxEventRow): OutboxDispatchEnvelope {
       eventVersion: row.eventVersion,
       aggregateId: row.aggregateId,
       payload: row.payload,
-    } as DomainEvent,
+    } as BaseDomainEvent as EventFromMap<TMap, EventMapKeys<TMap>>,
     requestId: row.requestId,
     actorId: row.actorId,
     retryCount: row.retryCount,
@@ -62,10 +65,15 @@ function toEnvelope(row: OutboxEventRow): OutboxDispatchEnvelope {
  * 使用 PostgreSQL `FOR UPDATE SKIP LOCKED` 并发安全认领到期事件并派发至订阅者，
  * 失败时按指数退避延后重试；生产规模扩大后可零业务代码改动替换为 Debezium 或独立 Worker。
  */
-type AnyOutboxHandler = (envelope: OutboxDispatchEnvelope) => Promise<void> | void;
+type AnyOutboxHandler<TMap> = (
+  envelope: OutboxDispatchEnvelope<EventMapKeys<TMap>, TMap>,
+) => Promise<void> | void;
 
-export function createOutboxRelay(uow: UnitOfWork, logger?: OutboxRelayLogger): OutboxRelay {
-  const handlers = new Map<DomainEventType, Set<AnyOutboxHandler>>();
+export function createOutboxRelay<TMap = DomainEventMap>(
+  uow: UnitOfWork,
+  logger?: OutboxRelayLogger,
+): OutboxRelay<TMap> {
+  const handlers = new Map<EventMapKeys<TMap>, Set<AnyOutboxHandler<TMap>>>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let running = false;
   let inFlight: Promise<void> | null = null;
@@ -96,12 +104,12 @@ export function createOutboxRelay(uow: UnitOfWork, logger?: OutboxRelayLogger): 
         .for('update', { skipLocked: true });
 
       for (const row of dueRows) {
-        const eventType = row.eventType as DomainEventType;
+        const eventType = row.eventType as EventMapKeys<TMap>;
         const subscribers = handlers.get(eventType);
 
         try {
           if (subscribers && subscribers.size > 0) {
-            const envelope = toEnvelope(row);
+            const envelope = toEnvelope<TMap>(row);
             for (const handler of subscribers) {
               await handler(envelope);
             }
@@ -164,13 +172,16 @@ export function createOutboxRelay(uow: UnitOfWork, logger?: OutboxRelayLogger): 
   };
 
   return {
-    subscribe<T extends DomainEventType>(eventType: T, handler: OutboxEventHandler<T>) {
+    subscribe<TType extends EventMapKeys<TMap>>(
+      eventType: TType,
+      handler: OutboxEventHandler<TType, TMap>,
+    ) {
       let bucket = handlers.get(eventType);
       if (!bucket) {
         bucket = new Set();
         handlers.set(eventType, bucket);
       }
-      bucket.add((envelope) => handler(envelope as unknown as OutboxDispatchEnvelope<T>));
+      bucket.add((envelope) => handler(envelope as unknown as OutboxDispatchEnvelope<TType, TMap>));
     },
 
     drainOnce,

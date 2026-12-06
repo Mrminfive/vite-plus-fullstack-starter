@@ -1,7 +1,7 @@
 import type { ApiError, ApiErrorCode } from '@repo/contracts/errors';
 import fp from 'fastify-plugin';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
-import { DomainError } from '../shared/errors';
+import { DomainError } from '@/shared/errors';
 
 /**
  * 领域错误码到 HTTP 状态码的唯一权威映射表：
@@ -80,5 +80,14 @@ export const errorHandlerPlugin = fp(async (app) => {
       requestId: request.id,
     };
     return reply.code(500).send(payload);
+  });
+
+  app.setNotFoundHandler((request, reply) => {
+    const payload: ApiError = {
+      code: 'NOT_FOUND',
+      message: `Route ${request.method}:${request.url} not found`,
+      requestId: request.id,
+    };
+    return reply.code(404).send(payload);
   });
 });

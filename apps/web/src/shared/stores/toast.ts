@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { registerStoreReset } from '../session/reset';
+import { registerStoreReset } from '@/shared/session/reset';
 
 export type ToastTone = 'info' | 'success' | 'error';
 

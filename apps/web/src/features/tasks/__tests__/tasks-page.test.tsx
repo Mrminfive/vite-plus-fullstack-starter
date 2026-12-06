@@ -5,13 +5,13 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { ToastViewport } from '../../../shared/components/toast-viewport';
+import { ToastViewport } from '@/shared/components/toast-viewport';
 import {
   createMockApiHandlers,
   createMockApiState,
   MOCK_USERS,
   type MockApiState,
-} from '../../../test/mock-api';
+} from '@/test/mock-api';
 import { createTasksRoutes } from '../routes';
 
 const apiState: MockApiState = createMockApiState(MOCK_USERS.alice);

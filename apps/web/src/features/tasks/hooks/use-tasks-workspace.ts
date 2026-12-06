@@ -1,8 +1,8 @@
 import type { Task, TaskListSearch, TaskStatus } from '@repo/contracts/tasks';
 import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
+import { useCurrentUser } from '@/features/auth/public';
 import { useToastActions } from '@/shared/stores/toast';
-import { useCurrentUser } from '../../auth/public';
 import {
   useCreateTaskMutation,
   useDeleteTaskMutation,
@@ -50,7 +50,12 @@ export function useTasksWorkspace(filters: TaskListSearch): TasksWorkspaceViewMo
 
   const draftTitle = useTaskDraftTitle();
   const selectedIds = useSelectedTaskIds();
-  const { setDraftTitle: setStoreDraftTitle, toggleSelected, clearSelected } = useTasksUiActions();
+  const {
+    setDraftTitle: setStoreDraftTitle,
+    toggleSelected,
+    removeSelected,
+    clearSelected,
+  } = useTasksUiActions();
   const { push: pushToast } = useToastActions();
 
   // 同一草稿失败后重试复用相同幂等键；草稿内容变更或提交成功后重置
@@ -102,7 +107,10 @@ export function useTasksWorkspace(filters: TaskListSearch): TasksWorkspaceViewMo
 
   const deleteTask = (task: Pick<Task, 'id' | 'title'>) => {
     deleteTaskMutation.mutate(task.id, {
-      onSuccess: () => pushToast({ tone: 'info', message: `Deleted "${task.title}"` }),
+      onSuccess: () => {
+        removeSelected(task.id);
+        pushToast({ tone: 'info', message: `Deleted "${task.title}"` });
+      },
       onError: (err) => {
         pushToast({ tone: 'error', message: err.message });
       },

@@ -2,15 +2,15 @@ import { ApiErrorSchema } from '@repo/contracts/errors';
 import {
   CreateTaskBodySchema,
   TaskIdParamsSchema,
+  TaskListQuerySchema,
   TaskListResponseSchema,
-  TaskListSearchSchema,
   TaskSchema,
   UpdateTaskBodySchema,
 } from '@repo/contracts/tasks';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { DomainError } from '../../shared/errors';
+import { DomainError } from '@/shared/errors';
 import type { TasksService } from './service';
 
 const IdempotencyHeaderSchema = z.object({
@@ -29,9 +29,10 @@ export const tasksRoutes: FastifyPluginAsync<TasksRoutesOptions> = async (app, o
     '/',
     {
       schema: {
-        querystring: TaskListSearchSchema,
+        querystring: TaskListQuerySchema,
         response: {
           200: TaskListResponseSchema,
+          400: ApiErrorSchema,
         },
       },
     },
